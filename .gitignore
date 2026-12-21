@@ -1,0 +1,91 @@
+
+# Android .gitignore
+# Author: Vipul Jha
+# Updated: Dec 21, 2026
+# Purpose: Clean, editor-agnostic ignore rules for Android projects
+
+
+# --------------------------
+# Android / Gradle
+# --------------------------
+.gradle/
+.gradle-tasknamecache
+**/build/
+.kotlin/
+local.properties
+.cxx/
+.externalNativeBuild/
+.navigation/
+captures/
+
+# --------------------------
+# Android Studio / IntelliJ
+# --------------------------
+*.iml
+.idea/
+
+# --------------------------
+# Build outputs
+# --------------------------
+*.apk
+*.ap_
+*.aab
+*.aar
+*.dex
+*.class
+output.json
+output-metadata.json
+
+# --------------------------
+# Kotlin / Java
+# --------------------------
+# Keep *.main.kts trackable: these can be legitimate project scripts.
+
+# --------------------------
+# Editors
+# --------------------------
+.vscode/
+*.code-workspace
+.history/
+.fleet/
+
+# --------------------------
+# Operating System
+# --------------------------
+.DS_Store
+Thumbs.db
+*.log
+*.hprof
+*.swp
+*.tmp
+
+# --------------------------
+# Secrets & Signing
+# --------------------------
+*.jks
+*.keystore
+*.p12
+*.pfx
+key.properties
+keystore.properties
+secrets.properties
+
+# Firebase configuration (optional: depends on CI/CD setup)
+google-services.json
+
+# --------------------------
+# AI Coding Agents
+# --------------------------
+
+# Claude Code
+.claude/worktrees/
+
+# Do not blanket-ignore .cursor/, .windsurf/ or
+# .antigravity/: these may contain shared project rules.
+
+# --------------------------
+# Custom Release Outputs
+# --------------------------
+
+# Uncomment ONLY if app/release contains generated artifacts.
+# /app/release/
