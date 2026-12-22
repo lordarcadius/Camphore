@@ -4,8 +4,10 @@ Camphore uses the software below. Each part belongs to its authors and keeps
 its own license. Update this file in the same change that adds, removes or
 relicenses a dependency or a model.
 
-Exact versions are in gradle/libs.versions.toml. For the full list, run:
+Exact versions are in gradle/libs.versions.toml and Cargo.lock. For the full
+list, run:
   ./gradlew :app:dependencies --configuration releaseRuntimeClasspath
+  cargo tree -e normal --target aarch64-linux-android
 
 
 1. SHIPPED IN THE APP
@@ -41,6 +43,28 @@ JSpecify annotations (org.jspecify:jspecify)
   License: Apache-2.0
   https://github.com/jspecify/jspecify
 
+Rust standard library
+  Copyright The Rust Project Contributors
+  License: MIT OR Apache-2.0, used under Apache-2.0
+  https://github.com/rust-lang/rust
+
+LLVM libunwind, from the Android NDK
+  Copyright the LLVM Project contributors
+  License: Apache-2.0 WITH LLVM-exception
+  https://github.com/llvm/llvm-project
+
+Rust crates
+  License: MIT OR Apache-2.0, used under Apache-2.0
+  android_system_properties  https://crates.io/crates/android_system_properties
+  cfg-if                     https://crates.io/crates/cfg-if
+  jni                        https://crates.io/crates/jni
+  jni-sys                    https://crates.io/crates/jni-sys
+  libc                       https://crates.io/crates/libc
+  log                        https://crates.io/crates/log
+  simd_cesu8                 https://crates.io/crates/simd_cesu8
+  simdutf8                   https://crates.io/crates/simdutf8
+  thiserror                  https://crates.io/crates/thiserror
+
 The Apache License 2.0 text is in the LICENSE file.
 
 
@@ -68,3 +92,7 @@ JSR 305 annotations                   Apache-2.0
 javax.inject                          Apache-2.0
 Hamcrest                              BSD-3-Clause
 JUnit 4                               EPL-1.0
+Rust build crates: cc, cmake, find-msvc-tools, jni-macros, jni-sys-macros,
+  proc-macro2, quote, rustc_version, semver, shlex, syn, thiserror-impl
+                                      MIT OR Apache-2.0
+unicode-ident                         (MIT OR Apache-2.0) AND Unicode-3.0

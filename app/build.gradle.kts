@@ -1,3 +1,6 @@
+import javax.inject.Inject
+import org.gradle.process.ExecOperations
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,6 +8,7 @@ plugins {
 
 android {
     namespace = "com.vipuljha.camphore"
+    ndkVersion = "29.0.14033849"
     compileSdk {
         version = release(37)
     }
@@ -17,6 +21,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     buildTypes {
@@ -33,6 +41,61 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+}
+
+abstract class CargoNdkTask @Inject constructor(private val execOperations: ExecOperations) : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    @get:Input
+    abstract val release: Property<Boolean>
+
+    @get:Input
+    abstract val platform: Property<Int>
+
+    @get:Internal
+    abstract val workspaceDir: DirectoryProperty
+
+    @get:Internal
+    abstract val ndkDir: DirectoryProperty
+
+    @get:Input
+    abstract val ndkVersion: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun build() {
+        execOperations.exec {
+            workingDir = workspaceDir.get().asFile
+            environment("ANDROID_NDK_HOME", ndkDir.get().asFile.path)
+            commandLine(
+                "cargo", "ndk",
+                "--target", "arm64-v8a",
+                "--platform", platform.get().toString(),
+                "--output-dir", outputDir.get().asFile.path,
+                "build", "--locked", "--package", "camphore-jni",
+            )
+            if (release.get()) args("--release")
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val cargoBuild = tasks.register<CargoNdkTask>("cargoBuild${variant.name.replaceFirstChar(Char::uppercase)}") {
+            val root = rootProject.layout.projectDirectory
+            sources.from(root.files("Cargo.toml", "Cargo.lock", "rust-toolchain.toml"), root.dir("core"), root.dir("kernels"))
+            release = variant.buildType != "debug"
+            platform = variant.minSdk.apiLevel
+            workspaceDir = root
+            ndkDir = sdkComponents.ndkDirectory
+            ndkVersion = android.ndkVersion
+        }
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(cargoBuild, CargoNdkTask::outputDir)
     }
 }
 

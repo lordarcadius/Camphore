@@ -19,6 +19,9 @@ The [README](README.md#build) lists what you need. Run these before you open a p
 ./gradlew :app:assembleDebug
 ./gradlew test
 ./gradlew :app:lintDebug
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --check
 ```
 
 The code rules are in [AGENTS.md](AGENTS.md#hard-rules). They are the same for people and agents.

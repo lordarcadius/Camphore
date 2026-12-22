@@ -33,16 +33,20 @@ The PRD is about 2,000 lines. Do not read it whole for one task. List the sectio
 
 - Kotlin and Compose (app, camera layer), Rust (`core/`), Halide and Vulkan compute (`kernels/`), LiteRT (`ml/`).
 - Camera2 API only. No hidden APIs, no reflection into vendor code.
-- The target folder layout is in PRD 6.2. Only `app/` has code today. The other folders hold a README that names the requirement that fills them.
+- The target folder layout is in PRD 6.2. `app/`, `core/` and `kernels/` have code today. The other folders hold a README that names the requirement that fills them.
 
 ## Commands
 
 These work today:
 
 ```bash
-./gradlew :app:assembleDebug    # debug build
-./gradlew test                  # unit tests
-./gradlew :app:lintDebug        # Android lint
+./gradlew :app:assembleDebug                             # debug build, runs cargo-ndk and CMake too
+./gradlew test                                           # Kotlin unit tests
+./gradlew :app:lintDebug                                 # Android lint
+./gradlew :app:connectedDebugAndroidTest                 # tests on an attached arm64 device
+cargo test --workspace                                   # Rust tests on the desktop
+cargo clippy --workspace --all-targets -- -D warnings    # Rust lint
+cargo fmt --check                                        # Rust format
 ```
 
 These are planned and do not exist yet. Move each one up when its task creates it.
@@ -51,8 +55,6 @@ These are planned and do not exist yet. Move each one up when its task creates i
 | --- | --- |
 | `./scripts/check.sh` | Format, lint, unit tests and schema validation in one go |
 | `./scripts/check-16kb.sh` | 16 KB alignment of native libraries (TEST-004) |
-| `cargo test --workspace` | Rust tests |
-| `cargo clippy --workspace -- -D warnings` and `cargo fmt --check` | Rust lint and format |
 | `cargo run -p camphore-cli -- render\|verify-pack\|golden\|compare\|bench` | Desktop CLI |
 
 ## Hard rules

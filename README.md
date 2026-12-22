@@ -39,8 +39,8 @@ The first supported phone is the OnePlus 13. Android 15 (API 35) is the minimum.
 | --- | --- | --- |
 | App and UI | Kotlin, Jetpack Compose | Starter template |
 | Camera layer | Kotlin, Camera2 | Not yet |
-| Core and pipeline | Rust | Not yet |
-| Image kernels | Halide, Vulkan compute | Not yet |
+| Core and pipeline | Rust | Bridge to the app only |
+| Image kernels | Halide, Vulkan compute | Build setup only |
 | ML | LiteRT | Not yet |
 
 The architecture and the planned folder layout are in [section 6 of the PRD](docs/PRD.md#6-architecture-and-tech-stack).
@@ -51,22 +51,24 @@ You need:
 
 - A recent Android Studio, or the Android SDK with platform 37
 - JDK 17 or newer to start Gradle. Gradle downloads the JDK it runs on by itself.
+- Android NDK 29.0.14033849: `sdkmanager "ndk;29.0.14033849"`, or the SDK Manager in Android Studio
+- [Rust](https://rustup.rs). The right version and the Android target install themselves from `rust-toolchain.toml`.
+- cargo-ndk: `cargo install cargo-ndk --locked --version 4.1.2`
+- CMake 3.22 or newer, and Ninja or Make. They must be on your `PATH`, like `cargo`.
 
 ```bash
 git clone https://github.com/lordarcadius/Camphore.git
 cd Camphore
 ./gradlew :app:assembleDebug
 ./gradlew test
+cargo test --workspace
 ```
+
+The app runs on 64-bit ARM phones only (arm64-v8a). An x86 emulator cannot run it.
 
 On Windows, use `gradlew.bat`. Android Studio writes the SDK path to `local.properties`. Without Android Studio, set `ANDROID_HOME`.
 
-The native code will also need the tools below. Nothing uses them yet, so you can skip them until task PLAY-001 lands.
-
-- Android NDK r28 or newer, and CMake
-- Rust with the Android target: `rustup target add aarch64-linux-android`
-- `cargo install cargo-ndk`
-- Halide
+Halide will be needed as well, from the next part of PLAY-001 on.
 
 ## Continue on another PC
 
