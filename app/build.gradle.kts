@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.vipuljha.camphore"
-    ndkVersion = "29.0.14033849"
+    ndkVersion = "29.0.14206865"
     compileSdk {
         version = release(37)
     }

@@ -51,7 +51,7 @@ You need:
 
 - A recent Android Studio, or the Android SDK with platform 37
 - JDK 17 or newer to start Gradle. Gradle downloads the JDK it runs on by itself.
-- Android NDK 29.0.14033849: `sdkmanager "ndk;29.0.14033849"`, or the SDK Manager in Android Studio
+- Android NDK 29.0.14206865: `sdkmanager "ndk;29.0.14206865"`, or the SDK Manager in Android Studio
 - [Rust](https://rustup.rs). The right version and the Android target install themselves from `rust-toolchain.toml`.
 - cargo-ndk: `cargo install cargo-ndk --locked --version 4.1.2`
 - A C++17 compiler for your computer, such as GCC or Clang. `cargo` and the compiler must be on your `PATH`.
