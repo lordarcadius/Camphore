@@ -1,0 +1,70 @@
+THIRD PARTY NOTICES
+
+Camphore uses the software below. Each part belongs to its authors and keeps
+its own license. Update this file in the same change that adds, removes or
+relicenses a dependency or a model.
+
+Exact versions are in gradle/libs.versions.toml. For the full list, run:
+  ./gradlew :app:dependencies --configuration releaseRuntimeClasspath
+
+
+1. SHIPPED IN THE APP
+
+AndroidX libraries, including Jetpack Compose and Material 3 (androidx.*)
+  Copyright The Android Open Source Project
+  License: Apache-2.0
+  https://developer.android.com/jetpack/androidx
+
+Kotlin standard library (org.jetbrains.kotlin)
+  Copyright JetBrains s.r.o. and Kotlin Programming Language contributors
+  License: Apache-2.0
+  https://github.com/JetBrains/kotlin
+
+kotlinx.coroutines and kotlinx.serialization (org.jetbrains.kotlinx)
+  Copyright JetBrains s.r.o. and contributors
+  License: Apache-2.0
+  https://github.com/Kotlin/kotlinx.coroutines
+  https://github.com/Kotlin/kotlinx.serialization
+
+JetBrains Java annotations (org.jetbrains:annotations)
+  Copyright JetBrains s.r.o.
+  License: Apache-2.0
+  https://github.com/JetBrains/java-annotations
+
+Guava ListenableFuture (com.google.guava:listenablefuture)
+  Copyright The Guava Authors
+  License: Apache-2.0
+  https://github.com/google/guava
+
+JSpecify annotations (org.jspecify:jspecify)
+  Copyright The JSpecify Authors
+  License: Apache-2.0
+  https://github.com/jspecify/jspecify
+
+The Apache License 2.0 text is in the LICENSE file.
+
+
+2. IN THIS REPOSITORY, NOT IN THE APP
+
+Gradle Wrapper (gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar)
+  Copyright the original authors
+  License: Apache-2.0
+  https://github.com/gradle/gradle
+
+Contributor Covenant 2.1 (CODE_OF_CONDUCT.md)
+  License: CC-BY-4.0
+  https://www.contributor-covenant.org
+
+
+3. USED ONLY TO BUILD OR TEST, NOT SHIPPED
+
+Android Gradle Plugin                 Apache-2.0
+Kotlin Compose compiler plugin        Apache-2.0
+Gradle Foojay toolchains plugin       Apache-2.0
+AndroidX Test, Espresso, Compose test Apache-2.0
+kotlinx-coroutines-test               Apache-2.0
+Error Prone annotations               Apache-2.0
+JSR 305 annotations                   Apache-2.0
+javax.inject                          Apache-2.0
+Hamcrest                              BSD-3-Clause
+JUnit 4                               EPL-1.0

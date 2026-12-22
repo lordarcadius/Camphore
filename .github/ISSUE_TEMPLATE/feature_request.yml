@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest a feature or a change
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Many features are already planned. Search [PROGRESS.md](https://github.com/lordarcadius/Camphore/blob/master/PROGRESS.md) and the [PRD](https://github.com/lordarcadius/Camphore/blob/master/docs/PRD.md) first.
+        For a change to a device pack, profile or stage schema, start the title with `RFC:`.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Related requirement IDs
+      placeholder: CAP-001

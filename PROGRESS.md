@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | License chosen, PRD inconsistencies fixed, cloud backup turned off |
+| Last finished | OSS-001, SEC-007 and PLAY-009: repository files, templates and folder layout |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. |
 | Last updated | 2026-12-22 |
 
@@ -16,16 +16,15 @@ This file says what is done, what is in progress and what comes next. It is the 
 
 In order, from PRD 24.4. Remove a step when it is done.
 
-1. **OSS-001:** scaffold the monorepo from PRD 6.2. The README and LICENSE exist. Left: CONTRIBUTING, code of conduct, `SECURITY.md` (SEC-007), issue and PR templates, DCO and `THIRD_PARTY_NOTICES` (PLAY-009).
-2. **OSS-002:** ADRs for the Rust core, Halide plus Vulkan kernels, Camera2 directly, data-only configuration and no network permission.
-3. **PLAY-001, part 1:** Gradle, `cargo-ndk` and CMake skeleton with a JNI hello function. The Cargo workspace is at the repo root (PRD 6.2). Needs the `aarch64-linux-android` Rust target and `cargo-ndk`.
-4. **PLAY-001, part 2:** Halide AOT build as a Gradle task, with a trivial kernel called from Rust on the device. Needs Halide.
-5. **TEST-004:** `scripts/check-16kb.sh` and its CI job.
-6. **CAL-001, part 1:** probe app that lists all cameras and physical IDs and writes `CapabilityReport` JSON. Needs the OnePlus 13 to run.
-7. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output. Needs the OnePlus 13 to run.
-8. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
-9. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
-10. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
+1. **OSS-002:** ADRs for the Rust core, Halide plus Vulkan kernels, Camera2 directly, data-only configuration and no network permission.
+2. **PLAY-001, part 1:** Gradle, `cargo-ndk` and CMake skeleton with a JNI hello function. The Cargo workspace is at the repo root (PRD 6.2). Needs the `aarch64-linux-android` Rust target and `cargo-ndk`.
+3. **PLAY-001, part 2:** Halide AOT build as a Gradle task, with a trivial kernel called from Rust on the device. Needs Halide.
+4. **TEST-004:** `scripts/check-16kb.sh` and its CI job.
+5. **CAL-001, part 1:** probe app that lists all cameras and physical IDs and writes `CapabilityReport` JSON. Needs the OnePlus 13 to run.
+6. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output. Needs the OnePlus 13 to run.
+7. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
+8. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
+9. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
 
 ## How to update this file
 
@@ -68,10 +67,10 @@ PRD 23.2. Ships: Nothing public.
 
 | Status | ID | Priority | Requirement | Epic |
 | --- | --- | --- | --- | --- |
-| part | OSS-001 | P0 | Repository scaffolding: license, README, CONTRIBUTING, code of conduct, security policy, templates. README and LICENSE done, the rest is left. | E0.1 Repository |
+| done | OSS-001 | P0 | Repository scaffolding: license, README, CONTRIBUTING, code of conduct, security policy, templates | E0.1 Repository |
 | todo | OSS-002 | P0 | ADR process and first ADRs for the stack decisions in section 6.4 | E0.1 Repository |
-| todo | SEC-007 | P0 | `SECURITY.md` and disclosure process | E0.1 Repository |
-| todo | PLAY-009 | P0 | DCO sign-off and `THIRD_PARTY_NOTICES` process | E0.1 Repository |
+| done | SEC-007 | P0 | `SECURITY.md` and disclosure process | E0.1 Repository |
+| done | PLAY-009 | P0 | DCO sign-off and `THIRD_PARTY_NOTICES` process | E0.1 Repository |
 | todo | PLAY-001 | P0 | Target API and 16 KB compliance (Phase 0 and 1) | E0.2 Toolchain spike, E1.8 |
 | todo | E0.2 | - | Toolchain spike: one build with Gradle, `cargo-ndk`, Halide AOT and CMake. A hello-pipeline runs on the device. | E0.2 Toolchain spike |
 | todo | CAL-001 | P0 | Probe app with JSON output | E0.3 Probe |
@@ -126,7 +125,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 
 | Status | ID | Priority | Requirement | Epic |
 | --- | --- | --- | --- | --- |
-| todo | TEST-001 | P0 | CI pipeline for build, lint, unit and schema checks | E1.1 Build and CI |
+| todo | TEST-001 | P0 | CI pipeline for build, lint, unit and schema checks. Also check that every commit has a DCO sign-off (PLAY-009). | E1.1 Build and CI |
 | todo | TEST-002 | P0 | Golden test framework with metric tolerances | E1.1 Build and CI |
 | todo | TEST-003 | P0 | Camera simulator that replays recorded bursts | E1.1 Build and CI, E1.7 |
 | todo | TEST-004 | P0 | Native library 16 KB alignment check in CI | E1.1 Build and CI |
@@ -498,6 +497,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-22 | Added the contributing guide, code of conduct, security policy, governance, third-party notices, issue and PR templates, and the PRD 6.2 folders (OSS-001, SEC-007, PLAY-009). Turned on private vulnerability reporting on GitHub. |
 | 2026-12-22 | Fixed the PRD inconsistencies in the Claude Doc and `docs/PRD.md` (epic lists, phases, root Cargo workspace, budgets file). Added the Apache-2.0 `LICENSE` (OQ-2). Turned off cloud backup in the manifest. |
 | 2026-12-22 | Added the PRD, this tracker, README, `AGENTS.md` and `CLAUDE.md`. Debug build and unit tests of the template pass. |
 | 2026-12-21 | Created the repo from the Android Studio Compose template. PRD version 0.1 written. |

@@ -83,7 +83,11 @@ The native code will also need the tools below. Nothing uses them yet, so you ca
 | [docs/PRD.md](docs/PRD.md) | Full product and technical spec |
 | [docs/PRD-pending-suggestions.md](docs/PRD-pending-suggestions.md) | Proposals not yet accepted |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to report bugs and send changes |
+| [GOVERNANCE.md](GOVERNANCE.md) | Who decides what, and how changes are reviewed |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability in private |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | How we treat each other |
 
 ## License
 
-The source code is under the [Apache License 2.0](LICENSE).
+The source code is under the [Apache License 2.0](LICENSE). Other software it uses is listed in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).

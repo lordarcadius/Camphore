@@ -32,7 +32,7 @@ The PRD is about 2,000 lines. Do not read it whole for one task. List the sectio
 
 - Kotlin and Compose (app, camera layer), Rust (`core/`), Halide and Vulkan compute (`kernels/`), LiteRT (`ml/`).
 - Camera2 API only. No hidden APIs, no reflection into vendor code.
-- The target folder layout is in PRD 6.2. Only `app/` exists today.
+- The target folder layout is in PRD 6.2. Only `app/` has code today. The other folders hold a README that names the requirement that fills them.
 
 ## Commands
 
