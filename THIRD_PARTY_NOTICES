@@ -108,6 +108,7 @@ Contributor Covenant 2.1 (CODE_OF_CONDUCT.md)
 
 Android Gradle Plugin                 Apache-2.0
 Kotlin Compose compiler plugin        Apache-2.0
+Kotlin serialization compiler plugin  Apache-2.0
 Gradle Foojay toolchains plugin       Apache-2.0
 AndroidX Test, Espresso, Compose test Apache-2.0
 kotlinx-coroutines-test               Apache-2.0

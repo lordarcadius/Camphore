@@ -18,7 +18,7 @@ The [README](README.md#build) lists what you need. Run these before you open a p
 ```bash
 ./gradlew :app:assembleDebug
 ./gradlew test
-./gradlew :app:lintDebug
+./gradlew lintDebug
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check

@@ -38,7 +38,7 @@ The first supported phone is the OnePlus 13. Android 15 (API 35) is the minimum.
 | Part | Technology | In the repo |
 | --- | --- | --- |
 | App and UI | Kotlin, Jetpack Compose | Starter template |
-| Camera layer | Kotlin, Camera2 | Not yet |
+| Camera layer | Kotlin, Camera2 | Capability report only |
 | Core and pipeline | Rust | Bridge to the app only |
 | Image kernels | Halide, Vulkan compute | One small test kernel |
 | ML | LiteRT | Not yet |

@@ -24,4 +24,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "Camphore"
 include(":app")
+include(":camera")
+include(":tools:camera-probe")
  

@@ -8,16 +8,16 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | TEST-004: `scripts/check-16kb.sh` and its CI job |
+| Last finished | CAL-001, part 1: the camera probe and `CapabilityReport` JSON, not yet run on the OnePlus 13 |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
-| Last updated | 2026-12-22 |
+| Last updated | 2026-12-23 |
 
 ## Next steps
 
 In order, from PRD 24.4. Remove a step when it is done.
 
-1. **CAL-001, part 1:** probe app that lists all cameras and physical IDs and writes `CapabilityReport` JSON. Needs the OnePlus 13 to run.
-2. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output. Needs the OnePlus 13 to run.
+1. **CAL-001, run part 1:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, then commit the report. Needs the phone.
+2. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output, and the stream-combination checks of PRD 7.1. The code needs no phone. An emulator with `-camera-front emulated` has a logical camera with two physical ones.
 3. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
 4. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
 5. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
@@ -69,7 +69,7 @@ PRD 23.2. Ships: Nothing public.
 | done | PLAY-009 | P0 | DCO sign-off and `THIRD_PARTY_NOTICES` process | E0.1 Repository |
 | part | PLAY-001 | P0 | Target API and 16 KB compliance (Phase 0 and 1). The build is done: Gradle, `cargo-ndk`, CMake, Halide and JNI. CI checks the alignment (TEST-004). Left: run the app once on a device that uses 16 KB pages. | E0.2 Toolchain spike, E1.8 |
 | part | E0.2 | - | Toolchain spike: one build with Gradle, `cargo-ndk`, Halide AOT and CMake. A hello-pipeline runs on the device. Done on another arm64 device. Left: run it on the OnePlus 13. | E0.2 Toolchain spike |
-| todo | CAL-001 | P0 | Probe app with JSON output | E0.3 Probe |
+| part | CAL-001 | P0 | Probe app with JSON output. The app and the `CapabilityReport` JSON are done. Left: run it on the OnePlus 13, the stream-combination checks of PRD 7.1, which need an open camera, and the tests for A1 to A11 and A13. | E0.3 Probe |
 | todo | E0.4 | - | Compute benchmark: Halide-Vulkan, hand-written Vulkan and CPU for align and merge. LiteRT on the NPU. Thermal and hint-session test. Answers A12 and A14. | E0.4 Compute benchmark |
 | todo | E0.5 | - | Video spike: ten minutes of 4K30 HLG through a GPU pass-through to the encoder. Decides Gate C. | E0.5 Video spike |
 | todo | CAL-005 | P0 | Reference scene library started in Phase 0 and extended each phase (Phase 0 onward) | E0.6 Desktop baseline |
@@ -493,6 +493,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-23 | CAL-001, part 1: new modules `camera/` (`CapabilityReport` and its reader) and `tools/camera-probe/` (app and `run.sh`). Ran on an arm64 Android 15 device with one camera, and on an Android 15 emulator that has a logical camera with two physical ones. CI does not build these modules yet (TEST-001). |
 | 2026-12-22 | The NDK is now the stable r29, 29.0.14206865. The earlier pin was r29 beta 4. Every PC must install the new one. |
 | 2026-12-22 | TEST-004: `scripts/check-16kb.sh` builds both APKs and checks their native libraries. `.github/workflows/ci.yml` runs it on `master` and on pull requests. The other CI jobs are TEST-001. |
 | 2026-12-22 | PLAY-001, part 2: Halide 22.1 from its Python package, pinned in `kernels/requirements.txt`. The test kernel `add_offset` runs on the desktop (x86-64) and on an arm64 Android 15 device. CPU only, Vulkan comes with E0.4. |
