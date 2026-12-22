@@ -82,6 +82,7 @@ The native code will also need the tools below. Nothing uses them yet, so you ca
 | [PROGRESS.md](PROGRESS.md) | Tracker: status, next steps, decisions, log |
 | [docs/PRD.md](docs/PRD.md) | Full product and technical spec |
 | [docs/PRD-pending-suggestions.md](docs/PRD-pending-suggestions.md) | Proposals not yet accepted |
+| [docs/adr/](docs/adr/README.md) | Architecture decisions and the reasons for them |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to report bugs and send changes |
 | [GOVERNANCE.md](GOVERNANCE.md) | Who decides what, and how changes are reviewed |

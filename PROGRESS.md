@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | OSS-001, SEC-007 and PLAY-009: repository files, templates and folder layout |
+| Last finished | OSS-002: ADR process and the first six ADRs |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. |
 | Last updated | 2026-12-22 |
 
@@ -16,15 +16,14 @@ This file says what is done, what is in progress and what comes next. It is the 
 
 In order, from PRD 24.4. Remove a step when it is done.
 
-1. **OSS-002:** ADRs for the Rust core, Halide plus Vulkan kernels, Camera2 directly, data-only configuration and no network permission.
-2. **PLAY-001, part 1:** Gradle, `cargo-ndk` and CMake skeleton with a JNI hello function. The Cargo workspace is at the repo root (PRD 6.2). Needs the `aarch64-linux-android` Rust target and `cargo-ndk`.
-3. **PLAY-001, part 2:** Halide AOT build as a Gradle task, with a trivial kernel called from Rust on the device. Needs Halide.
-4. **TEST-004:** `scripts/check-16kb.sh` and its CI job.
-5. **CAL-001, part 1:** probe app that lists all cameras and physical IDs and writes `CapabilityReport` JSON. Needs the OnePlus 13 to run.
-6. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output. Needs the OnePlus 13 to run.
-7. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
-8. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
-9. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
+1. **PLAY-001, part 1:** Gradle, `cargo-ndk` and CMake skeleton with a JNI hello function. The Cargo workspace is at the repo root (PRD 6.2). Needs the `aarch64-linux-android` Rust target and `cargo-ndk`.
+2. **PLAY-001, part 2:** Halide AOT build as a Gradle task, with a trivial kernel called from Rust on the device. Needs Halide.
+3. **TEST-004:** `scripts/check-16kb.sh` and its CI job.
+4. **CAL-001, part 1:** probe app that lists all cameras and physical IDs and writes `CapabilityReport` JSON. Needs the OnePlus 13 to run.
+5. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output. Needs the OnePlus 13 to run.
+6. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
+7. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
+8. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
 
 ## How to update this file
 
@@ -68,7 +67,7 @@ PRD 23.2. Ships: Nothing public.
 | Status | ID | Priority | Requirement | Epic |
 | --- | --- | --- | --- | --- |
 | done | OSS-001 | P0 | Repository scaffolding: license, README, CONTRIBUTING, code of conduct, security policy, templates | E0.1 Repository |
-| todo | OSS-002 | P0 | ADR process and first ADRs for the stack decisions in section 6.4 | E0.1 Repository |
+| done | OSS-002 | P0 | ADR process and first ADRs for the stack decisions in section 6.4 | E0.1 Repository |
 | done | SEC-007 | P0 | `SECURITY.md` and disclosure process | E0.1 Repository |
 | done | PLAY-009 | P0 | DCO sign-off and `THIRD_PARTY_NOTICES` process | E0.1 Repository |
 | todo | PLAY-001 | P0 | Target API and 16 KB compliance (Phase 0 and 1) | E0.2 Toolchain spike, E1.8 |
@@ -467,8 +466,8 @@ From PRD 25.1. The default applies if nothing is recorded by the date shown.
 
 | ID | Question | Default | Decide by | Outcome |
 | --- | --- | --- | --- | --- |
-| OQ-1 | Rust or C++ for the core (decided: Rust) | Rust | Decided December 21, 2026 | Decided 2026-12-21: Rust |
-| OQ-2 | Code license (decided: Apache-2.0) | Apache-2.0 | Decided December 22, 2026 | Decided 2026-12-22: Apache-2.0, the PRD default. See [LICENSE](LICENSE). |
+| OQ-1 | Rust or C++ for the core (decided: Rust) | Rust | Decided December 21, 2026 | Decided 2026-12-21: Rust. See [ADR 0001](docs/adr/0001-rust-core.md). |
+| OQ-2 | Code license (decided: Apache-2.0) | Apache-2.0 | Decided December 22, 2026 | Decided 2026-12-22: Apache-2.0. See [ADR 0006](docs/adr/0006-apache-2-license.md). |
 | OQ-3 | Package ID `com.vipuljha.camphore` or a neutral namespace such as `app.camphore` | `com.vipuljha.camphore` | Before the first Play upload. It cannot be changed afterwards. | Open |
 | OQ-4 | Trademark and name availability check for Camphore (Play Store, GitHub, domain, trademark databases) | Not yet checked | Before the Play listing | Open |
 | OQ-5 | Halide or hand-written Vulkan, per kernel | Halide | Phase 0 benchmark | Open |
@@ -497,6 +496,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-22 | Added the ADR process and ADRs 0001 to 0006 in `docs/adr/` (OSS-002). |
 | 2026-12-22 | Added the contributing guide, code of conduct, security policy, governance, third-party notices, issue and PR templates, and the PRD 6.2 folders (OSS-001, SEC-007, PLAY-009). Turned on private vulnerability reporting on GitHub. |
 | 2026-12-22 | Fixed the PRD inconsistencies in the Claude Doc and `docs/PRD.md` (epic lists, phases, root Cargo workspace, budgets file). Added the Apache-2.0 `LICENSE` (OQ-2). Turned off cloud backup in the manifest. |
 | 2026-12-22 | Added the PRD, this tracker, README, `AGENTS.md` and `CLAUDE.md`. Debug build and unit tests of the template pass. |

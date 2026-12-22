@@ -11,6 +11,7 @@ These rules are for every coding agent. Codex and most other tools read this fil
 | [PROGRESS.md](PROGRESS.md) | Current phase, next steps, status of every requirement, open decisions, log |
 | [docs/PRD.md](docs/PRD.md) | The full spec. Requirement IDs (CAP-001, PIPE-007 and so on) are stable. |
 | [docs/PRD-pending-suggestions.md](docs/PRD-pending-suggestions.md) | Ideas nobody has accepted. Out of scope. |
+| [docs/adr/](docs/adr/README.md) | Why the stack is what it is, and how to record a new decision |
 
 The PRD is about 2,000 lines. Do not read it whole for one task. List the sections with `grep -n '^##' docs/PRD.md`, then read the ones the task cites.
 
