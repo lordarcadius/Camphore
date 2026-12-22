@@ -13,16 +13,23 @@ fn main() {
             .target(&host)
             .build_target("camphore_kernels-halide_generators")
             .build();
-        let mut config = kernels_config(&root, "kernels");
-        config
+        let ndk = cargo_ndk_root();
+        // CMake keeps the compiler of its first run, so each NDK version gets its own folder.
+        let ndk_version = ndk.file_name().unwrap().display();
+        println!("cargo::rustc-link-lib=log");
+        kernels_config(&root, &format!("kernels-{ndk_version}"))
             .define(
                 "camphore_kernels-halide_generators_ROOT",
                 generators.join("build"),
             )
-            .define("CMAKE_FIND_ROOT_PATH_MODE_PACKAGE", "BOTH");
-        use_cargo_ndk_toolchain(&mut config);
-        println!("cargo::rustc-link-lib=log");
-        config.build()
+            .define("CMAKE_FIND_ROOT_PATH_MODE_PACKAGE", "BOTH")
+            .define(
+                "CMAKE_TOOLCHAIN_FILE",
+                ndk.join("build/cmake/android.toolchain.cmake"),
+            )
+            .define("ANDROID_ABI", cargo_ndk_var("ANDROID_ABI"))
+            .define("ANDROID_PLATFORM", cargo_ndk_var("ANDROID_PLATFORM"))
+            .build()
     } else {
         kernels_config(&root, "kernels").build()
     };
@@ -53,19 +60,13 @@ fn kernels_config(root: &Path, out_dir: &str) -> cmake::Config {
 }
 
 /// Without this, CMake takes the NDK from `ANDROID_NDK`, which can be a different version.
-fn use_cargo_ndk_toolchain(config: &mut cmake::Config) {
-    let var = |name| {
-        println!("cargo::rerun-if-env-changed={name}");
-        env::var(name).unwrap_or_else(|_| panic!("{name} is not set. Build with `cargo ndk`."))
-    };
-    let sysroot = var("CARGO_NDK_SYSROOT_PATH");
+fn cargo_ndk_root() -> PathBuf {
+    let sysroot = PathBuf::from(cargo_ndk_var("CARGO_NDK_SYSROOT_PATH"));
     // <ndk>/toolchains/llvm/prebuilt/<host>/sysroot
-    let ndk = Path::new(&sysroot).ancestors().nth(5).expect("NDK root");
-    config
-        .define(
-            "CMAKE_TOOLCHAIN_FILE",
-            ndk.join("build/cmake/android.toolchain.cmake"),
-        )
-        .define("ANDROID_ABI", var("ANDROID_ABI"))
-        .define("ANDROID_PLATFORM", var("ANDROID_PLATFORM"));
+    sysroot.ancestors().nth(5).expect("NDK root").to_path_buf()
+}
+
+fn cargo_ndk_var(name: &str) -> String {
+    println!("cargo::rerun-if-env-changed={name}");
+    env::var(name).unwrap_or_else(|_| panic!("{name} is not set. Build with `cargo ndk`."))
 }

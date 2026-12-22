@@ -9,7 +9,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
 | Last finished | TEST-004: `scripts/check-16kb.sh` and its CI job |
-| Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. |
+| Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-22 |
 
 ## Next steps
@@ -493,6 +493,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-22 | The NDK is now the stable r29, 29.0.14206865. The earlier pin was r29 beta 4. Every PC must install the new one. |
 | 2026-12-22 | TEST-004: `scripts/check-16kb.sh` builds both APKs and checks their native libraries. `.github/workflows/ci.yml` runs it on `master` and on pull requests. The other CI jobs are TEST-001. |
 | 2026-12-22 | PLAY-001, part 2: Halide 22.1 from its Python package, pinned in `kernels/requirements.txt`. The test kernel `add_offset` runs on the desktop (x86-64) and on an arm64 Android 15 device. CPU only, Vulkan comes with E0.4. |
 | 2026-12-22 | PLAY-001, part 1: Cargo workspace, `core/camphore-jni`, `kernels/` with CMake, and a Gradle task that runs `cargo-ndk`. Tests pass on an arm64 Android 15 device with 4 KB pages. All native libraries in the APK are aligned for 16 KB, not yet run on a 16 KB device. |
