@@ -40,7 +40,7 @@ The first supported phone is the OnePlus 13. Android 15 (API 35) is the minimum.
 | App and UI | Kotlin, Jetpack Compose | Starter template |
 | Camera layer | Kotlin, Camera2 | Not yet |
 | Core and pipeline | Rust | Bridge to the app only |
-| Image kernels | Halide, Vulkan compute | Build setup only |
+| Image kernels | Halide, Vulkan compute | One small test kernel |
 | ML | LiteRT | Not yet |
 
 The architecture and the planned folder layout are in [section 6 of the PRD](docs/PRD.md#6-architecture-and-tech-stack).
@@ -54,11 +54,13 @@ You need:
 - Android NDK 29.0.14033849: `sdkmanager "ndk;29.0.14033849"`, or the SDK Manager in Android Studio
 - [Rust](https://rustup.rs). The right version and the Android target install themselves from `rust-toolchain.toml`.
 - cargo-ndk: `cargo install cargo-ndk --locked --version 4.1.2`
-- CMake 3.22 or newer, and Ninja or Make. They must be on your `PATH`, like `cargo`.
+- A C++17 compiler for your computer, such as GCC or Clang. `cargo` and the compiler must be on your `PATH`.
+- Python 3 with pip. The setup script below uses it to download Halide, CMake and Ninja into `.kernel-tools/` (about 260 MB). Run the script again when `kernels/requirements.txt` changes.
 
 ```bash
 git clone https://github.com/lordarcadius/Camphore.git
 cd Camphore
+./scripts/setup-kernel-tools.sh
 ./gradlew :app:assembleDebug
 ./gradlew test
 cargo test --workspace
@@ -66,9 +68,7 @@ cargo test --workspace
 
 The app runs on 64-bit ARM phones only (arm64-v8a). An x86 emulator cannot run it.
 
-On Windows, use `gradlew.bat`. Android Studio writes the SDK path to `local.properties`. Without Android Studio, set `ANDROID_HOME`.
-
-Halide will be needed as well, from the next part of PLAY-001 on.
+The build is tested on Linux only. On Windows, use `gradlew.bat`, and run the setup script in Git Bash. Android Studio writes the SDK path to `local.properties`. Without Android Studio, set `ANDROID_HOME`.
 
 ## Continue on another PC
 

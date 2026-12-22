@@ -1,12 +1,10 @@
+mod kernels;
+
 use jni::EnvUnowned;
 use jni::errors::{Error, ThrowRuntimeExAndDefault};
 use jni::objects::{JObject, JString};
-use jni::sys::jint;
-
-// SAFETY: matches kernels/include/camphore_kernels.h. The function takes no input and has no state.
-unsafe extern "C" {
-    safe fn camphore_kernels_abi_version() -> u32;
-}
+use jni::sys::jlong;
+use kernels::KernelError;
 
 pub fn core_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
@@ -22,22 +20,32 @@ pub extern "system" fn Java_com_vipuljha_camphore_core_CamphoreCore_version<'loc
         .resolve::<ThrowRuntimeExAndDefault>()
 }
 
-// SAFETY: the symbol name is unique, it belongs to CamphoreCore.kernelsAbiVersion in the app.
+/// Runs a Halide kernel on a small test image and returns the sum of the output pixels.
+fn hello_pipeline() -> Result<i64, KernelError> {
+    let input: Vec<u16> = (0..17 * 17).collect();
+    let output = kernels::add_offset(&input, 100, 17)?;
+    Ok(output.into_iter().map(i64::from).sum())
+}
+
+// SAFETY: the symbol name is unique, it belongs to CamphoreCore.helloPipeline in the app.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_vipuljha_camphore_core_CamphoreCore_kernelsAbiVersion(
-    _env: EnvUnowned,
+pub extern "system" fn Java_com_vipuljha_camphore_core_CamphoreCore_helloPipeline(
+    mut env: EnvUnowned,
     _this: JObject,
-) -> jint {
-    camphore_kernels_abi_version() as jint
+) -> jlong {
+    env.with_env(|env| -> Result<_, Error> {
+        hello_pipeline().or_else(|e| env.throw(e.to_string()).map(|()| 0))
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{camphore_kernels_abi_version, core_version};
+    use super::{core_version, hello_pipeline};
 
     #[test]
-    fn kernels_are_linked() {
-        assert_eq!(camphore_kernels_abi_version(), 1);
+    fn hello_pipeline_runs_a_kernel() {
+        assert_eq!(hello_pipeline(), Ok(70_516));
     }
 
     #[test]

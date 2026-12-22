@@ -8,5 +8,6 @@ object CamphoreCore {
 
     external fun version(): String
 
-    external fun kernelsAbiVersion(): Int
+    /** Runs a Halide kernel on a small test image and returns the sum of the output pixels. */
+    external fun helloPipeline(): Long
 }

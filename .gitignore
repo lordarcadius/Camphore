@@ -24,6 +24,11 @@ captures/
 /target/
 
 # --------------------------
+# Halide, CMake and Ninja
+# --------------------------
+/.kernel-tools/
+
+# --------------------------
 # Android Studio / IntelliJ
 # --------------------------
 *.iml

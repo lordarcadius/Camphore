@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | PLAY-001, part 1: the app calls Rust, and Rust calls a C library built with CMake |
+| Last finished | PLAY-001, part 2: a Halide kernel runs in the app, called through Rust |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. |
 | Last updated | 2026-12-22 |
 
@@ -16,13 +16,12 @@ This file says what is done, what is in progress and what comes next. It is the 
 
 In order, from PRD 24.4. Remove a step when it is done.
 
-1. **PLAY-001, part 2:** Halide AOT build as a Gradle task, with a trivial kernel called from Rust on the device. Needs Halide.
-2. **TEST-004:** `scripts/check-16kb.sh` and its CI job.
-3. **CAL-001, part 1:** probe app that lists all cameras and physical IDs and writes `CapabilityReport` JSON. Needs the OnePlus 13 to run.
-4. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output. Needs the OnePlus 13 to run.
-5. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
-6. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
-7. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
+1. **TEST-004:** `scripts/check-16kb.sh` and its CI job.
+2. **CAL-001, part 1:** probe app that lists all cameras and physical IDs and writes `CapabilityReport` JSON. Needs the OnePlus 13 to run.
+3. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output. Needs the OnePlus 13 to run.
+4. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
+5. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
+6. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
 
 ## How to update this file
 
@@ -69,8 +68,8 @@ PRD 23.2. Ships: Nothing public.
 | done | OSS-002 | P0 | ADR process and first ADRs for the stack decisions in section 6.4 | E0.1 Repository |
 | done | SEC-007 | P0 | `SECURITY.md` and disclosure process | E0.1 Repository |
 | done | PLAY-009 | P0 | DCO sign-off and `THIRD_PARTY_NOTICES` process | E0.1 Repository |
-| part | PLAY-001 | P0 | Target API and 16 KB compliance (Phase 0 and 1). Part 1 done: Gradle, `cargo-ndk`, CMake and JNI. Left: Halide (part 2) and the alignment check (TEST-004). | E0.2 Toolchain spike, E1.8 |
-| part | E0.2 | - | Toolchain spike: one build with Gradle, `cargo-ndk`, Halide AOT and CMake. A hello-pipeline runs on the device. Halide and the hello-pipeline are left. | E0.2 Toolchain spike |
+| part | PLAY-001 | P0 | Target API and 16 KB compliance (Phase 0 and 1). The build is done: Gradle, `cargo-ndk`, CMake, Halide and JNI. Left: the alignment check in CI (TEST-004). | E0.2 Toolchain spike, E1.8 |
+| part | E0.2 | - | Toolchain spike: one build with Gradle, `cargo-ndk`, Halide AOT and CMake. A hello-pipeline runs on the device. Done on another arm64 device. Left: run it on the OnePlus 13. | E0.2 Toolchain spike |
 | todo | CAL-001 | P0 | Probe app with JSON output | E0.3 Probe |
 | todo | E0.4 | - | Compute benchmark: Halide-Vulkan, hand-written Vulkan and CPU for align and merge. LiteRT on the NPU. Thermal and hint-session test. Answers A12 and A14. | E0.4 Compute benchmark |
 | todo | E0.5 | - | Video spike: ten minutes of 4K30 HLG through a GPU pass-through to the encoder. Decides Gate C. | E0.5 Video spike |
@@ -495,6 +494,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-22 | PLAY-001, part 2: Halide 22.1 from its Python package, pinned in `kernels/requirements.txt`. The test kernel `add_offset` runs on the desktop (x86-64) and on an arm64 Android 15 device. CPU only, Vulkan comes with E0.4. |
 | 2026-12-22 | PLAY-001, part 1: Cargo workspace, `core/camphore-jni`, `kernels/` with CMake, and a Gradle task that runs `cargo-ndk`. Tests pass on an arm64 Android 15 device with 4 KB pages. All native libraries in the APK are aligned for 16 KB, not yet run on a 16 KB device. |
 | 2026-12-22 | Added the ADR process and ADRs 0001 to 0006 in `docs/adr/` (OSS-002). |
 | 2026-12-22 | Added the contributing guide, code of conduct, security policy, governance, third-party notices, issue and PR templates, and the PRD 6.2 folders (OSS-001, SEC-007, PLAY-009). Turned on private vulnerability reporting on GitHub. |

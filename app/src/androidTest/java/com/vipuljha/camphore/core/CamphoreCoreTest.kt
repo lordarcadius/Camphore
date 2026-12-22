@@ -15,7 +15,7 @@ class CamphoreCoreTest {
     }
 
     @Test
-    fun kernelsAreLinkedIntoTheCore() {
-        assertEquals(1, CamphoreCore.kernelsAbiVersion())
+    fun helloPipelineRunsAHalideKernel() {
+        assertEquals(70_516L, CamphoreCore.helloPipeline())
     }
 }

@@ -1,0 +1,2 @@
+[env]
+CMAKE = { value = ".kernel-tools/cmake/data/bin/cmake", relative = true }

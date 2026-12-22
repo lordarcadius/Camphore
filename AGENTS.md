@@ -40,7 +40,8 @@ The PRD is about 2,000 lines. Do not read it whole for one task. List the sectio
 These work today:
 
 ```bash
-./gradlew :app:assembleDebug                             # debug build, runs cargo-ndk and CMake too
+./scripts/setup-kernel-tools.sh                          # once per PC, and when kernels/requirements.txt changes
+./gradlew :app:assembleDebug                             # debug build, runs cargo-ndk, CMake and Halide too
 ./gradlew test                                           # Kotlin unit tests
 ./gradlew :app:lintDebug                                 # Android lint
 ./gradlew :app:connectedDebugAndroidTest                 # tests on an attached arm64 device
