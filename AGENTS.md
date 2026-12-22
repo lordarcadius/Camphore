@@ -1,0 +1,85 @@
+# Camphore: instructions for coding agents
+
+Open-source Android camera app with its own RAW computational photography pipeline. First device: OnePlus 13. Android 15 and later only.
+
+These rules are for every coding agent. Codex and most other tools read this file directly. Claude Code reads it through `CLAUDE.md`. Edit the rules here only.
+
+## Where things are
+
+| File | Use it for |
+| --- | --- |
+| [PROGRESS.md](PROGRESS.md) | Current phase, next steps, status of every requirement, open decisions, log |
+| [docs/PRD.md](docs/PRD.md) | The full spec. Requirement IDs (CAP-001, PIPE-007 and so on) are stable. |
+| [docs/PRD-pending-suggestions.md](docs/PRD-pending-suggestions.md) | Ideas nobody has accepted. Out of scope. |
+
+The PRD is about 2,000 lines. Do not read it whole for one task. List the sections with `grep -n '^##' docs/PRD.md`, then read the ones the task cites.
+
+## Every session
+
+**Start**
+
+1. Run `git fetch` and `git status`. The maintainer works from several PCs, so say so if this copy is behind or has uncommitted work.
+2. Read **Now** and **Next steps** in `PROGRESS.md`.
+3. Take one slice of one to three requirement IDs. Read their PRD sections and write a short plan before coding.
+
+**End**
+
+1. Run the checks below.
+2. Update `PROGRESS.md` in the same change as the work: row status, **Now**, **Next steps** and one **Log** line.
+3. Report what is done, what could not be verified, and whether anything is not committed or pushed. Work that is not pushed does not reach the other PCs.
+
+## Stack
+
+- Kotlin and Compose (app, camera layer), Rust (`core/`), Halide and Vulkan compute (`kernels/`), LiteRT (`ml/`).
+- Camera2 API only. No hidden APIs, no reflection into vendor code.
+- The target folder layout is in PRD 6.2. Only `app/` exists today.
+
+## Commands
+
+These work today:
+
+```bash
+./gradlew :app:assembleDebug    # debug build
+./gradlew test                  # unit tests
+./gradlew :app:lintDebug        # Android lint
+```
+
+These are planned and do not exist yet. Move each one up when its task creates it.
+
+| Command | Purpose |
+| --- | --- |
+| `./scripts/check.sh` | Format, lint, unit tests and schema validation in one go |
+| `./scripts/check-16kb.sh` | 16 KB alignment of native libraries (TEST-004) |
+| `cargo test --workspace` | Rust tests |
+| `cargo clippy --workspace -- -D warnings` and `cargo fmt --check` | Rust lint and format |
+| `cargo run -p camphore-cli -- render\|verify-pack\|golden\|compare\|bench` | Desktop CLI |
+
+## Hard rules
+
+- Config, tunings, device packs, looks and models are data validated by JSON Schema. Never load or execute downloaded code.
+- No `INTERNET` permission, analytics or crash-reporting SDK.
+- No new dependency without a license check (Apache-2.0, MIT and BSD are fine, GPL is not) and an entry in `THIRD_PARTY_NOTICES`.
+- All native libraries must be 16 KB page aligned.
+- Pipeline output must be deterministic. The CPU reference is the golden result. GPU output must match it within tolerance.
+- Never lose a capture. Never block the UI or camera thread.
+- Do not use third-party brand names for looks or profiles.
+- Schema changes need a version bump, a migration, and an ADR or RFC note.
+- Do not edit `testdata/` or golden outputs unless the task says so. Explain every golden update in the PR.
+
+## Style
+
+- Rust: clean under rustfmt and clippy. `unsafe` only with a justification and a safety note.
+- Kotlin: clean under ktlint and detekt. State flows down, events flow up.
+- Comments only where the logic is not obvious, one line, about the code as it is now. No history in comments.
+- Larger functions get a short bullet summary above them instead of comments inside.
+- Commits: Conventional Commits, with requirement IDs and a DCO sign-off (`git commit -s`). No AI co-author or "generated with" lines in commits or PRs.
+
+## Definition of done
+
+Code, tests at the right layers, schemas and docs updated, a budget entry if speed or memory is affected, inspector support for new stages, a changelog line, and the acceptance criteria of the task pass. Then mark the row `done` in `PROGRESS.md`.
+
+## When blocked
+
+Stop if a decision is open in `PROGRESS.md`, or if a device behavior cannot be checked without a phone. Do not guess the result. Write down what is needed (a decision, a probe command, a capture), mark the row `blocked`, and continue with the parts that do not depend on it.
+
+If the work conflicts with the PRD, ask the maintainer. Do not drop or change a requirement silently.

@@ -1,0 +1,89 @@
+# Camphore
+
+An open-source Android camera app that replaces the phone maker's image processing with its own pipeline. It captures bursts of RAW frames, aligns and merges them, and renders photos with natural detail and natural color.
+
+**Natural by default, controllable by design.**
+
+> **Status: Phase 0, foundations and feasibility.** There is no working camera yet. The app is still the starter template. See [PROGRESS.md](PROGRESS.md) for what is done and what comes next.
+
+## Why
+
+Stock camera apps often overdo it: oil-painting textures, synthetic-looking text when zoomed, oversharpened edges, and color that changes between lenses. Users cannot change any of it. Camphore aims to fix that with a pipeline you can see, tune and share.
+
+## What v1.0 will do
+
+- Merge RAW bursts for low noise and high dynamic range, with no invented detail.
+- Keep exposure and color matched across lenses while zooming.
+- Offer night, portrait, selfie, video and Pro modes, with RAW (DNG) output.
+- Let you inspect every pipeline stage, change it, and share the result as a profile file.
+- Add new phones through data files (device packs), with no code change.
+- Work fully offline. No network permission, no accounts, no telemetry.
+
+The first supported phone is the OnePlus 13. Android 15 (API 35) is the minimum.
+
+## Roadmap
+
+| Phase | Goal | Ships |
+| --- | --- | --- |
+| **0 (now)** | Foundations and feasibility | Nothing public |
+| 1 | Working camera end to end on the main lens | Internal alpha |
+| 2 | Core image quality, Pro mode, tuning | Public beta |
+| 3 | Multi-lens and zoom | Beta update |
+| 4 | Portrait and selfie | Beta update |
+| 5 | Video | Beta update |
+| 6 | Community, polish and release | v1.0 |
+
+## Tech stack
+
+| Part | Technology | In the repo |
+| --- | --- | --- |
+| App and UI | Kotlin, Jetpack Compose | Starter template |
+| Camera layer | Kotlin, Camera2 | Not yet |
+| Core and pipeline | Rust | Not yet |
+| Image kernels | Halide, Vulkan compute | Not yet |
+| ML | LiteRT | Not yet |
+
+The architecture and the planned folder layout are in [section 6 of the PRD](docs/PRD.md#6-architecture-and-tech-stack).
+
+## Build
+
+You need:
+
+- A recent Android Studio, or the Android SDK with platform 37
+- JDK 17 or newer to start Gradle. Gradle downloads the JDK it runs on by itself.
+
+```bash
+git clone https://github.com/lordarcadius/Camphore.git
+cd Camphore
+./gradlew :app:assembleDebug
+./gradlew test
+```
+
+On Windows, use `gradlew.bat`. Android Studio writes the SDK path to `local.properties`. Without Android Studio, set `ANDROID_HOME`.
+
+The native code will also need the tools below. Nothing uses them yet, so you can skip them until task PLAY-001 lands.
+
+- Android NDK r28 or newer, and CMake
+- Rust with the Android target: `rustup target add aarch64-linux-android`
+- `cargo install cargo-ndk`
+- Halide
+
+## Continue on another PC
+
+1. Clone the repo, or run `git pull` if you already have it.
+2. Open [PROGRESS.md](PROGRESS.md) and read **Now** and **Next steps**.
+3. Start your coding agent in the repo folder. Codex reads [AGENTS.md](AGENTS.md) and Claude Code reads [CLAUDE.md](CLAUDE.md), which loads the same rules. "Read PROGRESS.md and continue with the next step" is enough to begin.
+4. Before you leave a PC, commit and push. The tracker only helps if it is pushed.
+
+## Documents
+
+| File | What it is |
+| --- | --- |
+| [PROGRESS.md](PROGRESS.md) | Tracker: status, next steps, decisions, log |
+| [docs/PRD.md](docs/PRD.md) | Full product and technical spec |
+| [docs/PRD-pending-suggestions.md](docs/PRD-pending-suggestions.md) | Proposals not yet accepted |
+| [AGENTS.md](AGENTS.md) | Rules for coding agents |
+
+## License
+
+The source code is under the [Apache License 2.0](LICENSE).

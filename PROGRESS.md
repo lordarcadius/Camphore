@@ -1,0 +1,503 @@
+# Camphore progress
+
+This file says what is done, what is in progress and what comes next. It is the first thing to read on any PC and with any tool (Claude Code, Codex or your own eyes). The spec is [docs/PRD.md](docs/PRD.md).
+
+## Now
+
+| | |
+| --- | --- |
+| Current phase | 0: Foundations and feasibility |
+| In progress | Nothing |
+| Last finished | License chosen, PRD inconsistencies fixed, cloud backup turned off |
+| Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. |
+| Last updated | 2026-12-22 |
+
+## Next steps
+
+In order, from PRD 24.4. Remove a step when it is done.
+
+1. **OSS-001:** scaffold the monorepo from PRD 6.2. The README and LICENSE exist. Left: CONTRIBUTING, code of conduct, `SECURITY.md` (SEC-007), issue and PR templates, DCO and `THIRD_PARTY_NOTICES` (PLAY-009).
+2. **OSS-002:** ADRs for the Rust core, Halide plus Vulkan kernels, Camera2 directly, data-only configuration and no network permission.
+3. **PLAY-001, part 1:** Gradle, `cargo-ndk` and CMake skeleton with a JNI hello function. The Cargo workspace is at the repo root (PRD 6.2). Needs the `aarch64-linux-android` Rust target and `cargo-ndk`.
+4. **PLAY-001, part 2:** Halide AOT build as a Gradle task, with a trivial kernel called from Rust on the device. Needs Halide.
+5. **TEST-004:** `scripts/check-16kb.sh` and its CI job.
+6. **CAL-001, part 1:** probe app that lists all cameras and physical IDs and writes `CapabilityReport` JSON. Needs the OnePlus 13 to run.
+7. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output. Needs the OnePlus 13 to run.
+8. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
+9. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
+10. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
+
+## How to update this file
+
+Update it in the same commit as the work, so the next PC sees it after a `git pull`.
+
+- Change the first word of the row to the new status.
+- Keep **Now** and **Next steps** true. Add one line to the [Log](#log).
+- When a PRD decision is made, record it under [Decisions](#decisions) and write an ADR.
+
+| Status | Meaning |
+| --- | --- |
+| `todo` | Not started |
+| `doing` | Being worked on. Also name it under **Now**. |
+| `part` | Some of it is done, the rest is left or belongs to a later phase. Say what is left in the row. |
+| `blocked` | Cannot continue. Say why in the row. |
+| `done` | Meets the definition of done in PRD 20.6 |
+| `deferred` | Moved to a later phase or release. Say why in the row. |
+
+Count rows by phase and status:
+
+```bash
+awk '/^## /{p=$2" "$3} /^\| (todo|doing|part|blocked|done|deferred) \|/{n[p" "$2]++} END{for(k in n) print k, n[k]}' PROGRESS.md | sort
+```
+
+## Phases
+
+| Phase | Goal | Ships | Status | PRD |
+| --- | --- | --- | --- | --- |
+| 0 | Foundations and feasibility | Nothing public | in progress | 23.2 |
+| 1 | Walking skeleton | Internal alpha | not started | 23.3 |
+| 2 | Core image quality | Public beta | not started | 23.4 |
+| 3 | Multi-lens and zoom | Beta update | not started | 23.5 |
+| 4 | Portrait and selfie | Beta update | not started | 23.6 |
+| 5 | Video | Beta update | not started | 23.7 |
+| 6 | Community, polish and release | v1.0 | not started | 23.8 |
+
+## Phase 0: Foundations and feasibility
+
+PRD 23.2. Ships: Nothing public.
+
+| Status | ID | Priority | Requirement | Epic |
+| --- | --- | --- | --- | --- |
+| part | OSS-001 | P0 | Repository scaffolding: license, README, CONTRIBUTING, code of conduct, security policy, templates. README and LICENSE done, the rest is left. | E0.1 Repository |
+| todo | OSS-002 | P0 | ADR process and first ADRs for the stack decisions in section 6.4 | E0.1 Repository |
+| todo | SEC-007 | P0 | `SECURITY.md` and disclosure process | E0.1 Repository |
+| todo | PLAY-009 | P0 | DCO sign-off and `THIRD_PARTY_NOTICES` process | E0.1 Repository |
+| todo | PLAY-001 | P0 | Target API and 16 KB compliance (Phase 0 and 1) | E0.2 Toolchain spike, E1.8 |
+| todo | E0.2 | - | Toolchain spike: one build with Gradle, `cargo-ndk`, Halide AOT and CMake. A hello-pipeline runs on the device. | E0.2 Toolchain spike |
+| todo | CAL-001 | P0 | Probe app with JSON output | E0.3 Probe |
+| todo | E0.4 | - | Compute benchmark: Halide-Vulkan, hand-written Vulkan and CPU for align and merge. LiteRT on the NPU. Thermal and hint-session test. Answers A12 and A14. | E0.4 Compute benchmark |
+| todo | E0.5 | - | Video spike: ten minutes of 4K30 HLG through a GPU pass-through to the encoder. Decides Gate C. | E0.5 Video spike |
+| todo | CAL-005 | P0 | Reference scene library started in Phase 0 and extended each phase (Phase 0 onward) | E0.6 Desktop baseline |
+| todo | E0.6 | - | Desktop baseline: capture RAW bursts, run a reference merge, demosaic and tone mapping on a desktop | E0.6 Desktop baseline |
+| todo | E0.7 | - | Decisions: Gates A, B and C, Halide or Vulkan per kernel, budgets confirmed, PRD updated | E0.7 Decisions |
+
+### Probe results (OnePlus 13)
+
+Tests, pass criteria and fallbacks are in PRD 5.1. Raw output goes to `docs/probe/oneplus13/`.
+
+| ID | Question | Result |
+| --- | --- | --- |
+| A1 | Can third-party apps open or address each physical rear lens? | not run |
+| A2 | Does the logical rear camera expose the full zoom range? | not run |
+| A3 | Can two physical streams run at once from one logical device? | not run |
+| A4 | Is `RAW_SENSOR` offered on each camera? | not run |
+| A5 | Is full-resolution (50 MP) RAW available? | not run |
+| A6 | Is manual sensor control honored? | not run |
+| A7 | Is per-frame RAW metadata complete? | not run |
+| A8 | Are noise reduction and edge enhancement really off when requested? | not run |
+| A9 | Can a continuous RAW ring buffer run alongside the preview? | not run |
+| A10 | Can Ultra HDR and 10-bit still images be encoded and displayed? | not run |
+| A11 | What video capabilities are available? | not run |
+| A12 | Is GPU compute fast enough? | not run |
+| A13 | Does zero-copy from the camera to Vulkan work? | not run |
+| A14 | Do thermal and performance APIs behave? | not run |
+
+### Gates
+
+| Gate | Decided by | Outcome |
+| --- | --- | --- |
+| A: lens access | A1, A2, A3 | not decided |
+| B: RAW | A4, A5, A6, A7 | not decided |
+| C: video | A8, A11 | not decided |
+
+### Exit criteria
+
+- [ ] A1 to A14 answered and committed
+- [ ] Gates A, B and C decided and recorded
+- [ ] Budgets in PRD section 19 confirmed or revised
+- [ ] A signed debug build with 16 KB aligned native libraries runs the hello-pipeline on the device
+- [ ] ADRs merged
+
+## Phase 1: Walking skeleton
+
+PRD 23.3. Ships: Internal alpha.
+
+Continues here from rows in an earlier phase: CAL-005, PLAY-001.
+
+| Status | ID | Priority | Requirement | Epic |
+| --- | --- | --- | --- | --- |
+| todo | TEST-001 | P0 | CI pipeline for build, lint, unit and schema checks | E1.1 Build and CI |
+| todo | TEST-002 | P0 | Golden test framework with metric tolerances | E1.1 Build and CI |
+| todo | TEST-003 | P0 | Camera simulator that replays recorded bursts | E1.1 Build and CI, E1.7 |
+| todo | TEST-004 | P0 | Native library 16 KB alignment check in CI | E1.1 Build and CI |
+| todo | TEST-005 | P0 | Dependency license and advisory checks | E1.1 Build and CI |
+| todo | CAP-001 | P0 | Build a `CapabilityReport` at startup and expose it to the core | E1.2 Camera layer |
+| todo | CAP-002 | P0 | Identify the device and load its device pack, or run in generic mode | E1.2 Camera layer |
+| todo | CAP-003 | P0 | Photo session builder with preview, analysis and RAW streams, validated against the report | E1.2 Camera layer |
+| todo | CAP-004 | P1 | Use stream use cases and templates where supported | E1.2 Camera layer |
+| todo | CAP-005 | P0 | Memory-bounded RAW ring buffer with pinned frames | E1.2 Camera layer |
+| todo | CAP-006 | P0 | Persist per-frame metadata with each burst | E1.2 Camera layer |
+| todo | CAP-007 | P0 | Job journal: write burst inputs to disk before processing, resume after a crash | E1.2 Camera layer |
+| todo | CAP-008 | P0 | Recover from camera errors (disconnect, in-use, interruption) without losing queued jobs | E1.2 Camera layer |
+| todo | CAP-019 | P1 | Orientation, multi-window and fold or tablet posture handling | E1.2 Camera layer |
+| todo | PERF-001 | P0 | Budgets stored in the repository and enforced by the bench harness | E1.3 Core |
+| todo | PERF-002 | P0 | Trace markers in every stage and in the capture flow | E1.3 Core |
+| todo | PERF-003 | P0 | Startup optimizations (baseline profiles, lazy initialization) | E1.3 Core |
+| todo | CTL-001 | P0 | Deterministic controller framework driven by recorded statistics | E1.3 Core |
+| todo | PIPE-001 | P0 | Stage registry, graph executor, typed stage interfaces, bypass and intermediate capture | E1.4 Pipeline v0 |
+| todo | PIPE-002 | P0 | CPU reference implementation of every stage, used for golden tests (Phase 1 to 2) | E1.4 Pipeline v0, E2.2, E2.3 |
+| todo | PIPE-004 | P0 | Pre-process stage with shading, black level and defect handling | E1.4 Pipeline v0 |
+| todo | PIPE-005 | P0 | Demosaic: simple in Phase 1, high quality in Phase 2 (Phase 1 to 2) | E1.4 Pipeline v0, E2.3 |
+| todo | PIPE-010 | P0 | Color pipeline: AWB gains, two-illuminant matrices, working space. Basic in Phase 1, full in Phase 2. (Phase 1 to 2) | E1.4 Pipeline v0, E2.3 |
+| todo | PIPE-016 | P0 | Encoders: JPEG (Phase 1), Ultra HDR, HEIC or AVIF 10-bit and DNG (Phase 2) (Phase 1 to 2) | E1.4 Pipeline v0, E2.6 |
+| todo | PIPE-019 | P1 | YUV fallback path, only if Gate B fails (Phase 1 to 2) | E1.4 Pipeline v0, E2.2 |
+| todo | PIPE-020 | P0 | Determinism tests: CPU golden outputs and GPU tolerance tests (Phase 1 onward) | E1.4 Pipeline v0 |
+| todo | COL-001 | P0 | Per-lens two-illuminant color matrices from the device pack | E1.4 Pipeline v0 |
+| todo | COL-002 | P0 | Working and output color spaces as in 9.1 | E1.4 Pipeline v0 |
+| todo | LENS-001 | P0 | Multi-lens model in the device-pack schema | E1.5 Data formats |
+| todo | DEV-001 | P0 | JSON Schemas for pack files, versioned | E1.5 Data formats |
+| todo | DEV-002 | P0 | Rust loader and validator, and `camphore-cli verify-pack` | E1.5 Data formats |
+| todo | DEV-003 | P0 | Matching by model strings and camera fingerprint, plus the generic pack | E1.5 Data formats |
+| todo | DEV-004 | P0 | OnePlus 13 pack: draft in Phase 1 (probe data), calibrated in Phase 3, verified in Phase 6 (Phase 1, 3, 6) | E1.5 Data formats, E3.7, E6.3 |
+| todo | TUNE-001 | P0 | Profile data model and JSON Schemas generated from Rust types | E1.5 Data formats |
+| todo | TUNE-002 | P0 | Per-stage parameter schemas with ranges, defaults, units and descriptions (Phase 1 to 2) | E1.5 Data formats, E2.8 |
+| todo | TUNE-003 | P0 | Layered resolution as in 17.1 | E1.5 Data formats |
+| todo | UI-001 | P0 | Camera screen layout, gestures and aspect ratios | E1.6 UI shell |
+| todo | UI-002 | P0 | Design tokens module and theming | E1.6 UI shell |
+| todo | UI-003 | P0 | Motion system with shared specs | E1.6 UI shell |
+| todo | UI-004 | P0 | GPU viewfinder with overlays drawn on its surface | E1.6 UI shell |
+| todo | UI-005 | P0 | Shutter, thumbnail and processing ring | E1.6 UI shell |
+| todo | UI-006 | P0 | Onboarding, permission flow and device status notice | E1.6 UI shell |
+| todo | UI-007 | P0 | Basic settings | E1.6 UI shell |
+| todo | UI-018 | P0 | Macrobenchmark jank tests in CI (Phase 1 onward) | E1.6 UI shell |
+| todo | CAL-002 | P0 | `camphore-cli render` from DNG bursts, matching on-device output within tolerance | E1.7 Tooling |
+| todo | CAL-003 | P0 | `camphore-cli verify-pack` and profile validation | E1.7 Tooling |
+| todo | CAL-004 | P0 | Bench harness with stage timings and thermal logging | E1.7 Tooling |
+| todo | PRO-010 | P0 | EXIF and XMP metadata with profile and device-pack IDs, and a privacy setting | E1.8 Security, Play and metadata |
+| todo | SEC-001 | P0 | No `INTERNET` permission in v1.0, enforced by a CI check on the merged manifest | E1.8 Security, Play and metadata |
+| todo | SEC-002 | P0 | Minimal permissions, requested at first use | E1.8 Security, Play and metadata |
+| todo | SEC-005 | P0 | Lockfiles, dependency verification, `cargo-deny` and SBOM in CI | E1.8 Security, Play and metadata |
+| todo | PLAY-003 | P0 | Foreground service type decision and declaration | E1.8 Security, Play and metadata |
+| todo | OSS-003 | P0 | CODEOWNERS and review rules | E1.8 Security, Play and metadata |
+| todo | OSS-004 | P0 | Initial documentation set (architecture, building, testing) | E1.8 Security, Play and metadata |
+
+### Exit criteria
+
+- [ ] A shutter press saves an image from a frame at or before the press, with full metadata
+- [ ] A killed app resumes unfinished jobs
+- [ ] `camphore-cli render` on a recorded burst matches the on-device output within tolerance
+- [ ] The OnePlus 13 draft pack loads and validates
+- [ ] The UI holds the display refresh rate in the jank test
+- [ ] The manifest has no network permission
+- [ ] The 16 KB check passes
+- [ ] An internal alpha is installed on the reference device
+
+## Phase 2: Core image quality
+
+PRD 23.4. Ships: Public beta.
+
+Continues here from rows in an earlier phase: PIPE-002, PIPE-005, PIPE-010, PIPE-016, PIPE-019, PIPE-020, UI-018, TUNE-002, CAL-005.
+
+| Status | ID | Priority | Requirement | Epic |
+| --- | --- | --- | --- | --- |
+| todo | CAP-009 | P0 | Pre-roll reference-frame selection (sharpest frame near the press) | E2.1 Capture planning |
+| todo | CAP-010 | P0 | Burst planner with the scene classes in 7.4 | E2.1 Capture planning, E2.5 |
+| todo | CAP-011 | P0 | Exposure bracketing for HDR | E2.1 Capture planning |
+| todo | CAP-012 | P0 | Gyroscope and OIS recording aligned to frame timestamps | E2.1 Capture planning |
+| todo | CAP-013 | P0 | Take the next shot while earlier jobs are still processing | E2.1 Capture planning |
+| todo | CAP-014 | P1 | Tripod detection and a long-exposure plan | E2.1 Capture planning, E2.5 |
+| todo | CAP-015 | P1 | Flash and torch support with pre-flash metering | E2.1 Capture planning |
+| todo | PIPE-003 | P0 | GPU implementations of the hot-path stages (align, merge, demosaic, denoise, tone, LUT, detail) | E2.2 Merge |
+| todo | PIPE-006 | P0 | Tile-based alignment with gyro prior | E2.2 Merge |
+| todo | PIPE-007 | P0 | Robust merge with ghost rejection | E2.2 Merge |
+| todo | PIPE-008 | P0 | Multi-exposure HDR merge | E2.2 Merge |
+| todo | PIPE-022 | P0 | Bounded-memory tiling | E2.2 Merge |
+| todo | PIPE-009 | P0 | Noise-aware luma and chroma denoise | E2.3 Render |
+| todo | PIPE-011 | P0 | Local tone mapping and global curve | E2.3 Render |
+| todo | PIPE-012 | P0 | Look stage with 3D LUT and per-hue controls | E2.3 Render |
+| todo | PIPE-013 | P0 | MTF-aware detail stage with bounded overshoot | E2.3 Render |
+| todo | PIPE-017 | P0 | Instant preview render | E2.3 Render |
+| todo | COL-003 | P0 | Look stage: 3D LUT, shaper, intensity | E2.3 Render |
+| todo | COL-004 | P1 | At least eight built-in original looks, including two monochrome | E2.3 Render |
+| todo | COL-005 | P0 | Skin-tone protection bounded by mask | E2.3 Render |
+| todo | COL-006 | P1 | Per-hue hue, saturation and lightness controls | E2.3 Render |
+| todo | COL-007 | P1 | Import `.cube` LUTs with validation | E2.3 Render |
+| todo | COL-008 | P0 | Viewfinder look preview using the same LUT shader | E2.3 Render |
+| todo | COL-009 | P0 | Ultra HDR gain-map generation tuned for the device display | E2.3 Render |
+| todo | COL-012 | P1 | Skin-tone chart test suite in CI | E2.3 Render |
+| todo | CTL-002 | P0 | AE controller with manual-sensor backend, and HAL-assisted backend as fallback | E2.4 Control loops |
+| todo | CTL-003 | P0 | Smooth exposure transitions (log domain, deadband, slew limit, asymmetric speeds) | E2.4 Control loops |
+| todo | CTL-004 | P0 | Flicker-safe exposure quantization | E2.4 Control loops |
+| todo | CTL-005 | P0 | Motion-aware exposure program | E2.4 Control loops, E2.5 |
+| todo | CTL-006 | P0 | AWB controller with illuminant prior and camera-independent chromaticity output | E2.4 Control loops |
+| todo | CTL-007 | P0 | AWB temporal smoothing, scene-change handling and shutter lock | E2.4 Control loops |
+| todo | CTL-008 | P0 | AF regions, tap to focus, lock, face and subject priority | E2.4 Control loops |
+| todo | CTL-009 | P0 | Scene analyzer with hysteresis | E2.4 Control loops |
+| todo | CTL-010 | P0 | Manual controls mapped to device ranges, with calibrated focus marks | E2.4 Control loops |
+| todo | CTL-012 | P1 | Viewfinder exposure simulation | E2.4 Control loops |
+| todo | CTL-013 | P1 | Replay tool: record statistics and gyro, run controllers offline | E2.4 Control loops |
+| todo | PRO-004 | P0 | Single-frame RAW DNG with full metadata | E2.6 Outputs |
+| todo | PRO-005 | P0 | Merged Bayer DNG with corrected noise profile | E2.6 Outputs |
+| todo | PRO-007 | P0 | DNG validation in CI with `dng_validate` and LibRaw | E2.6 Outputs |
+| todo | PRO-008 | P0 | Processed plus DNG pair and naming pattern setting | E2.6 Outputs |
+| todo | PRO-009 | P0 | Formats: JPEG, Ultra HDR, HEIC | E2.6 Outputs |
+| todo | PRO-001 | P0 | Manual controls mapped to device ranges, with auto-assist modes | E2.7 Pro and viewer |
+| todo | PRO-002 | P0 | Histogram, peaking, magnifier, level and grid | E2.7 Pro and viewer |
+| todo | PRO-003 | P1 | Zebras and clipping warnings | E2.7 Pro and viewer |
+| todo | PRO-013 | P1 | Pro presets | E2.7 Pro and viewer |
+| todo | PRO-014 | P1 | Bypass processing mode | E2.7 Pro and viewer |
+| todo | PRO-015 | P1 | Negatives store with retention settings | E2.7 Pro and viewer |
+| todo | PRO-016 | P1 | Re-develop with versions | E2.7 Pro and viewer |
+| todo | PRO-017 | P0 | Minimal viewer | E2.7 Pro and viewer |
+| todo | UI-008 | P0 | Tap to focus, EV handle, lock | E2.7 Pro and viewer |
+| todo | UI-009 | P0 | Pro mode control strip and aids | E2.7 Pro and viewer |
+| todo | UI-010 | P0 | Viewer and re-develop screens | E2.7 Pro and viewer |
+| todo | UI-012 | P0 | Capture intents and secure camera | E2.7 Pro and viewer |
+| todo | UI-013 | P1 | Haptics | E2.7 Pro and viewer |
+| todo | UI-014 | P0 | Accessibility requirements in 15.9 | E2.7 Pro and viewer |
+| todo | PIPE-018 | P1 | Inspector hooks: stage outputs, timings and histograms | E2.8 Tuning system |
+| todo | PIPE-021 | P1 | Re-develop: render again from stored merged RAW with another profile | E2.8 Tuning system |
+| todo | PIPE-023 | P1 | Model stage interface with CPU fallback for ML stages | E2.8 Tuning system |
+| todo | UI-011 | P0 | Inspector and tuning editor | E2.8 Tuning system |
+| todo | DEV-005 | P1 | Pack inheritance with `extends` | E2.8 Tuning system |
+| todo | DEV-006 | P0 | Quirk vocabulary and engine | E2.8 Tuning system |
+| todo | DEV-007 | P0 | Schema migrations | E2.8 Tuning system |
+| todo | DEV-008 | P1 | Pack status levels in the UI | E2.8 Tuning system |
+| todo | DEV-009 | P0 | CI validation for submitted packs | E2.8 Tuning system |
+| todo | TUNE-004 | P0 | `.camprofile` import and export with archive safety | E2.8 Tuning system |
+| todo | TUNE-005 | P0 | Schema-driven tuning editor | E2.8 Tuning system |
+| todo | TUNE-006 | P0 | Validation, clamping, size limits and hash checks | E2.8 Tuning system |
+| todo | TUNE-007 | P0 | Profile library UI and per-mode defaults | E2.8 Tuning system |
+| todo | TUNE-008 | P1 | Diff view and `camphore-cli profile diff` | E2.8 Tuning system |
+| todo | TUNE-009 | P0 | Share intent and file type registration | E2.8 Tuning system |
+| todo | TUNE-010 | P1 | Built-in profiles | E2.8 Tuning system |
+| todo | TUNE-011 | P1 | Preview generation on export | E2.8 Tuning system |
+| todo | TUNE-012 | P1 | Provenance display on import | E2.8 Tuning system |
+| todo | TUNE-013 | P0 | Schema version migration | E2.8 Tuning system |
+| todo | COL-010 | P1 | `tools/look-fit` for fitting looks to reference captures | E2.9 Calibration |
+| todo | CAL-006 | P0 | Calibration wizard: color and noise steps | E2.9 Calibration |
+| todo | CAL-007 | P0 | Analyzer for color and noise | E2.9 Calibration |
+| todo | CAL-008 | P1 | Replay tool for controllers | E2.9 Calibration |
+| todo | PERF-004 | P0 | Tiled processing with a memory bound (see PIPE-022) | E2.10 Performance |
+| todo | PERF-005 | P0 | Thermal policy as in 19.3 | E2.10 Performance |
+| todo | PERF-006 | P0 | Adaptive quality ladder | E2.10 Performance |
+| todo | PERF-007 | P0 | Low-memory handling and trimming | E2.10 Performance |
+| todo | PERF-008 | P1 | Performance hint sessions for worker threads | E2.10 Performance |
+| todo | PERF-009 | P1 | Power test against the stock camera | E2.10 Performance |
+| todo | PERF-010 | P1 | Nightly device benchmarks with regression alerts above 10% | E2.10 Performance |
+| todo | TEST-006 | P1 | Fuzzing of parsers | E2.11 Quality program |
+| todo | TEST-007 | P0 | Image-quality lab protocol and chart metric tooling | E2.11 Quality program |
+| todo | TEST-008 | P0 | Text and OCR test set | E2.11 Quality program |
+| todo | TEST-009 | P0 | Ghosting test set | E2.11 Quality program |
+| todo | TEST-010 | P1 | Blind comparison tool and protocol | E2.11 Quality program |
+| todo | TEST-011 | P1 | Nightly device benchmark runner | E2.11 Quality program |
+| todo | SEC-003 | P0 | Hardened and fuzzed parsers, with archive safety | E2.12 Beta readiness |
+| todo | SEC-004 | P0 | Intent validation and secure-camera storage rules | E2.12 Beta readiness |
+| todo | SEC-006 | P1 | Sanitizer builds in CI and on the benchmark device | E2.12 Beta readiness |
+| todo | PLAY-002 | P0 | Privacy policy and Data safety form | E2.12 Beta readiness |
+| todo | PLAY-004 | P0 | Policy review of listing, names and screenshots | E2.12 Beta readiness |
+| todo | PLAY-005 | P0 | Closed testing track | E2.12 Beta readiness |
+| todo | PLAY-006 | P1 | `play` and `foss` flavors | E2.12 Beta readiness |
+| todo | OSS-005 | P0 | Pull request templates with checklists per contribution type | E2.12 Beta readiness |
+| todo | OSS-006 | P0 | Issue templates including device support request and bug report with diagnostics | E2.12 Beta readiness |
+| todo | OSS-007 | P0 | Release channels, versioning and changelog | E2.12 Beta readiness |
+| todo | OSS-008 | P1 | Community channel and triage process | E2.12 Beta readiness |
+
+### Exit criteria
+
+- [ ] Blind comparison, at least 30 scenes and 10 reviewers: Camphore preferred for natural detail in at least 60% of comparisons against the stock camera
+- [ ] Text and ghosting sets meet the targets in PRD 20.2
+- [ ] The exposure-transition protocol in PRD section 10 passes
+- [ ] Merged DNG files validate and open in common editors
+- [ ] Budgets in PRD section 19 are met, or each deviation is documented
+- [ ] The beta is live on the Play closed testing track
+
+## Phase 3: Multi-lens and zoom
+
+PRD 23.5. Ships: Beta update.
+
+Continues here from rows in an earlier phase: PIPE-020, UI-018, DEV-004, CAL-005.
+
+| Status | ID | Priority | Requirement | Epic |
+| --- | --- | --- | --- | --- |
+| todo | LENS-002 | P0 | Backend L (logical camera) with active-lens tracking and per-lens compensation | E3.1 Lens backends |
+| todo | LENS-003 | P0 (conditional) | Backend P (physical streams) with pre-warm and handoff scheduler, only if Gate A-full | E3.1 Lens backends |
+| todo | LENS-004 | P0 | Backend M (main only) with crop and super-resolution zoom | E3.1 Lens backends |
+| todo | CTL-011 | P0 | Exposure, white balance and focus continuity across lens switches | E3.2 Cross-lens matching |
+| todo | LENS-005 | P0 | Shared AE and AWB across lenses using photometric ratios and chromaticity decisions | E3.2 Cross-lens matching |
+| todo | LENS-006 | P0 (conditional on P) | Geometric alignment warp from calibration | E3.2 Cross-lens matching |
+| todo | LENS-007 | P0 (conditional on P) | Blend over a few frames at the handoff | E3.2 Cross-lens matching |
+| todo | LENS-008 | P0 | Quality-aware lens selection with hysteresis | E3.2 Cross-lens matching |
+| todo | LENS-009 | P0 | Focus distance handoff | E3.2 Cross-lens matching |
+| todo | PIPE-015 | P0 | Super-resolution merge | E3.3 Super-resolution zoom |
+| todo | LENS-011 | P0 | Super-resolution zoom integration | E3.3 Super-resolution zoom |
+| todo | PIPE-014 | P1 | Lens correction stage | E3.4 Lens correction and per-lens tuning |
+| todo | LENS-012 | P1 | Per-lens denoise and detail parameters | E3.4 Lens correction and per-lens tuning |
+| todo | CAP-016 | P1 | Full-resolution RAW path with reconfiguration | E3.5 High resolution |
+| todo | PRO-006 | P1 | LinearRaw DNG | E3.5 High resolution |
+| todo | PRO-011 | P1 | Resolution option: 12 MP and 50 MP | E3.5 High resolution |
+| todo | PRO-012 | P1 | Bracketing, timer and intervalometer | E3.5 High resolution |
+| todo | LENS-010 | P0 | Zoom UI: pinch, chips, dial, easing, haptics | E3.6 Zoom UI |
+| todo | UI-015 | P0 | Zoom chips, dial and animated zoom | E3.6 Zoom UI |
+| todo | CAL-009 | P0 | Wizard steps and analyzers for geometry, blur, photometry and timing | E3.7 Calibration |
+| todo | CAL-010 | P1 | Wizard steps and analyzers for shading, defects, focus map and flicker | E3.7 Calibration |
+| todo | CAL-011 | P0 | Consistency rig scripts and report | E3.7 Calibration |
+| todo | COL-011 | P0 | Cross-lens and cross-scene color consistency check tool | E3.8 Consistency |
+| todo | LENS-013 | P0 | Cross-lens consistency rig, scripts and report | E3.8 Consistency |
+
+### Exit criteria
+
+- [ ] The consistency report meets the targets in PRD 11.3 for the backend chosen by Gate A
+- [ ] A zoom sweep from the widest to the longest lens shows no visible jump
+- [ ] Each unmet target is listed with its reason
+
+## Phase 4: Portrait and selfie
+
+PRD 23.6. Ships: Beta update.
+
+Continues here from rows in an earlier phase: PIPE-020, UI-018, CAL-005.
+
+| Status | ID | Priority | Requirement | Epic |
+| --- | --- | --- | --- | --- |
+| todo | PORT-001 | P0 | Subject segmentation | E4.1 Models |
+| todo | PORT-002 | P0 | Hair-detail matting with guided full-resolution refinement and foreground color estimation | E4.1 Models |
+| todo | PORT-003 | P0 | Depth estimation anchored to subject distance | E4.1 Models |
+| todo | TEST-012 | P0 | ML hallucination checks | E4.1 Models |
+| todo | PORT-004 | P0 | Bokeh renderer: gather blur, highlight handling, occlusion-aware | E4.2 Bokeh |
+| todo | PORT-005 | P0 | Aperture and focus-point adjustment at capture and after capture | E4.2 Bokeh |
+| todo | PORT-006 | P1 | Depth and matte sidecar, and re-render from it | E4.3 Portrait data |
+| todo | PORT-007 | P0 | Low-confidence fallback behavior | E4.3 Portrait data |
+| todo | PORT-008 | P0 | Portrait lens preference and distance guidance | E4.3 Portrait data |
+| todo | CAP-017 | P0 | Front camera session | E4.4 Selfie |
+| todo | SELF-001 | P0 | Front camera pipeline with HDR bursts | E4.4 Selfie |
+| todo | SELF-002 | P0 | Face-aware tone mapping with skin protection | E4.4 Selfie |
+| todo | SELF-003 | P0 | Screen flash | E4.4 Selfie |
+| todo | SELF-004 | P0 | Night selfie | E4.4 Selfie |
+| todo | SELF-005 | P1 | Mirror options and group-selfie crop | E4.4 Selfie |
+| todo | SELF-006 | P1 | Face edge-stretch correction | E4.4 Selfie |
+| todo | SELF-007 | P1 | Portrait mode on the front camera | E4.4 Selfie |
+| todo | UI-016 | P0 | Portrait and selfie UI (aperture slider, focus point) | E4.5 UI |
+
+### Exit criteria
+
+- [ ] The hair-edge review and failure-rate targets in PRD 12.3 are met
+- [ ] Model cards and licenses are complete
+- [ ] The hallucination checks pass
+- [ ] Portrait render times meet the budget
+
+## Phase 5: Video
+
+PRD 23.7. Ships: Beta update.
+
+Continues here from rows in an earlier phase: PIPE-020, UI-018, CAL-005.
+
+| Status | ID | Priority | Requirement | Epic |
+| --- | --- | --- | --- | --- |
+| todo | VID-001 | P0 | Video session: 1080p and 4K at 24, 30 and 60 fps, SDR | E5.1 Capture and encode |
+| todo | VID-002 | P0 (conditional) | 10-bit HLG recording with HEVC, if A11 passes | E5.1 Capture and encode |
+| todo | VID-003 | P0 | GPU processing path from camera to encoder with correct color tagging | E5.1 Capture and encode |
+| todo | VID-015 | P0 | Bitrate and format settings | E5.1 Capture and encode |
+| todo | VID-004 | P0 | Video AE and AWB profiles with slow smoothing and flicker safety | E5.2 Look and denoise |
+| todo | VID-005 | P0 | Temporal denoise | E5.2 Look and denoise |
+| todo | VID-006 | P0 | Looks in video | E5.2 Look and denoise |
+| todo | VID-009 | P0 | Night video profile | E5.2 Look and denoise |
+| todo | VID-007 | P0 | OIS on and HAL stabilization modes | E5.3 Stabilization |
+| todo | VID-008 | P1 | Camphore EIS with gyro, OIS data and rolling-shutter correction | E5.3 Stabilization |
+| todo | VID-010 | P1 | Lens switching during recording | E5.4 Audio and modes |
+| todo | VID-011 | P0 | Audio recording with microphone selection | E5.4 Audio and modes |
+| todo | VID-012 | P1 | Timelapse and slow motion | E5.4 Audio and modes |
+| todo | VID-013 | P0 | Video benchmarks: stability, noise, color, dropped frames | E5.5 Robustness |
+| todo | VID-014 | P0 | Thermal-aware processing: reduce processing cost before dropping frames | E5.5 Robustness |
+| todo | PERF-011 | P0 | Sustained recording thermal tests | E5.5 Robustness |
+| todo | TEST-013 | P0 | Video benchmarks | E5.5 Robustness |
+| todo | UI-017 | P0 | Video UI and recording state | E5.6 UI |
+
+### Exit criteria
+
+- [ ] The acceptance test in PRD 14.7 passes
+- [ ] The stabilization default is chosen by measurement
+- [ ] Night video noise is measured against the HAL default and reported
+
+## Phase 6: Community, polish and release
+
+PRD 23.8. Ships: v1.0.
+
+Continues here from rows in an earlier phase: PIPE-020, UI-018, DEV-004, CAL-005.
+
+| Status | ID | Priority | Requirement | Epic |
+| --- | --- | --- | --- | --- |
+| todo | DEV-010 | P1 | Local pack import, flagged unverified | E6.1 Contributor experience |
+| todo | DEV-011 | P0 | Contributor guide and extension-point documentation | E6.1 Contributor experience |
+| todo | TUNE-014 | P1 | Community profile folder, CI check and contribution template | E6.1 Contributor experience |
+| todo | CAL-012 | P0 | Calibration guide with equipment list and photos | E6.1 Contributor experience |
+| todo | OSS-009 | P0 | Complete documentation set from 22.5 | E6.1 Contributor experience |
+| todo | OSS-010 | P1 | Localization pipeline and Hindi translation | E6.1 Contributor experience |
+| todo | OSS-011 | P1 | Curated good-first-issue backlog | E6.1 Contributor experience |
+| todo | CAP-018 | P2 | Astro and very long exposure mode | E6.2 Stretch features |
+| todo | CTL-014 | P2 | Spatially varying white balance for mixed light | E6.2 Stretch features |
+| todo | LENS-014 | P2 | Depth-aware warp for near subjects | E6.2 Stretch features |
+| todo | PORT-009 | P2 | Stereo disparity cue when physical streams are available | E6.2 Stretch features |
+| todo | PORT-010 | P2 | Depth-aware file export | E6.2 Stretch features |
+| todo | PRO-018 | P2 | Motion photo (a short clip around the shutter) | E6.2 Stretch features |
+| todo | PRO-019 | P2 | Waveform and false color | E6.2 Stretch features |
+| todo | PRO-020 | P2 | AVIF output | E6.2 Stretch features |
+| todo | VID-016 | P2 | Hyperlapse | E6.2 Stretch features |
+| todo | VID-017 | P2 | Video bokeh | E6.2 Stretch features |
+| todo | VID-018 | P2 | Focus pulling | E6.2 Stretch features |
+| todo | UI-019 | P1 | Left-handed, tablet and foldable layouts | E6.2 Stretch features |
+| todo | UI-020 | P1 | App shortcuts and Quick Settings tile | E6.2 Stretch features |
+| todo | TUNE-015 | P2 | QR export for small profiles | E6.2 Stretch features |
+| todo | CAL-013 | P2 | Optional per-unit quick calibration (white point) | E6.2 Stretch features |
+| todo | EXT-001 | P2 | Document mode with perspective crop, text-optimized rendering (high resolution, lighter denoise, edge-aware straightening, contrast control) and export to image | E6.2 Stretch features |
+| todo | TEST-014 | P0 | Release checklist and pre-launch review | E6.4 Release engineering |
+| todo | TEST-015 | P1 | Reproducible build metadata | E6.4 Release engineering |
+| todo | SEC-008 | P0 | Signed releases | E6.4 Release engineering |
+| todo | PLAY-007 | P1 | F-Droid metadata | E6.4 Release engineering |
+| todo | PLAY-008 | P1 | Developer verification readiness for sideloaded builds | E6.4 Release engineering |
+
+### Exit criteria
+
+- [ ] All P0 and P1 requirements of every phase are done, or deferred with a written reason and a target release
+- [ ] The second device is working
+- [ ] The release checklist passes
+- [ ] v1.0 is tagged and published
+
+## Decisions
+
+From PRD 25.1. The default applies if nothing is recorded by the date shown.
+
+| ID | Question | Default | Decide by | Outcome |
+| --- | --- | --- | --- | --- |
+| OQ-1 | Rust or C++ for the core (decided: Rust) | Rust | Decided December 21, 2026 | Decided 2026-12-21: Rust |
+| OQ-2 | Code license (decided: Apache-2.0) | Apache-2.0 | Decided December 22, 2026 | Decided 2026-12-22: Apache-2.0, the PRD default. See [LICENSE](LICENSE). |
+| OQ-3 | Package ID `com.vipuljha.camphore` or a neutral namespace such as `app.camphore` | `com.vipuljha.camphore` | Before the first Play upload. It cannot be changed afterwards. | Open |
+| OQ-4 | Trademark and name availability check for Camphore (Play Store, GitHub, domain, trademark databases) | Not yet checked | Before the Play listing | Open |
+| OQ-5 | Halide or hand-written Vulkan, per kernel | Halide | Phase 0 benchmark | Open |
+| OQ-6 | Gate A, B and C outcomes | Pending probe | End of Phase 0 | Open |
+| OQ-7 | UI style: custom minimal, or an existing design language for the chrome | Custom minimal, built on tokens so another language can be applied later | Phase 1 | Open |
+| OQ-8 | Foreground service type for background rendering | Media processing type | Phase 1 | Open |
+| OQ-9 | Matting and depth models to adopt (quality, speed and license) | Chosen after evaluation | Phase 4 | Open |
+| OQ-10 | Reference phones available for color and detail matching (an iPhone, a Pixel) | iPhone assumed, Pixel not | Phase 2 | Open |
+| OQ-11 | 12 MP or 50 MP as the default output on the main lens | 12 MP | Phase 3 | Open |
+| OQ-12 | Release cadence for beta and stable | Set when the beta begins | Phase 2 | Open |
+| OQ-13 | Hosted catalog for community profiles and device packs | After v1.0 | After v1.0 | Open |
+| OQ-14 | Tablet and foldable support level | Basic layouts only | Phase 6 | Open |
+
+## PRD points to settle
+
+Found while building this tracker. Each needs a small PRD edit or a decision.
+
+| Point | How this tracker treats it |
+| --- | --- |
+| `allowBackup="false"` stops cloud backup. On some phones Android still copies app data to a new phone when the owner moves to it. | Allowed for now. Decide in SEC-002 whether to exclude it in `data_extraction_rules.xml`. |
+| The Claude Doc has suggestions nobody has accepted | Out of scope. Listed in [docs/PRD-pending-suggestions.md](docs/PRD-pending-suggestions.md). |
+
+## Log
+
+One line per session, newest first. Git history has the details.
+
+| Date | What happened |
+| --- | --- |
+| 2026-12-22 | Fixed the PRD inconsistencies in the Claude Doc and `docs/PRD.md` (epic lists, phases, root Cargo workspace, budgets file). Added the Apache-2.0 `LICENSE` (OQ-2). Turned off cloud backup in the manifest. |
+| 2026-12-22 | Added the PRD, this tracker, README, `AGENTS.md` and `CLAUDE.md`. Debug build and unit tests of the template pass. |
+| 2026-12-21 | Created the repo from the Android Studio Compose template. PRD version 0.1 written. |
