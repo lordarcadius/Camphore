@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | PLAY-001, part 2: a Halide kernel runs in the app, called through Rust |
+| Last finished | TEST-004: `scripts/check-16kb.sh` and its CI job |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. |
 | Last updated | 2026-12-22 |
 
@@ -16,12 +16,11 @@ This file says what is done, what is in progress and what comes next. It is the 
 
 In order, from PRD 24.4. Remove a step when it is done.
 
-1. **TEST-004:** `scripts/check-16kb.sh` and its CI job.
-2. **CAL-001, part 1:** probe app that lists all cameras and physical IDs and writes `CapabilityReport` JSON. Needs the OnePlus 13 to run.
-3. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output. Needs the OnePlus 13 to run.
-4. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
-5. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
-6. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
+1. **CAL-001, part 1:** probe app that lists all cameras and physical IDs and writes `CapabilityReport` JSON. Needs the OnePlus 13 to run.
+2. **CAL-001, part 2:** probe stream tests for A1 to A9 with pass or fail output. Needs the OnePlus 13 to run.
+3. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
+4. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
+5. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
 
 ## How to update this file
 
@@ -68,7 +67,7 @@ PRD 23.2. Ships: Nothing public.
 | done | OSS-002 | P0 | ADR process and first ADRs for the stack decisions in section 6.4 | E0.1 Repository |
 | done | SEC-007 | P0 | `SECURITY.md` and disclosure process | E0.1 Repository |
 | done | PLAY-009 | P0 | DCO sign-off and `THIRD_PARTY_NOTICES` process | E0.1 Repository |
-| part | PLAY-001 | P0 | Target API and 16 KB compliance (Phase 0 and 1). The build is done: Gradle, `cargo-ndk`, CMake, Halide and JNI. Left: the alignment check in CI (TEST-004). | E0.2 Toolchain spike, E1.8 |
+| part | PLAY-001 | P0 | Target API and 16 KB compliance (Phase 0 and 1). The build is done: Gradle, `cargo-ndk`, CMake, Halide and JNI. CI checks the alignment (TEST-004). Left: run the app once on a device that uses 16 KB pages. | E0.2 Toolchain spike, E1.8 |
 | part | E0.2 | - | Toolchain spike: one build with Gradle, `cargo-ndk`, Halide AOT and CMake. A hello-pipeline runs on the device. Done on another arm64 device. Left: run it on the OnePlus 13. | E0.2 Toolchain spike |
 | todo | CAL-001 | P0 | Probe app with JSON output | E0.3 Probe |
 | todo | E0.4 | - | Compute benchmark: Halide-Vulkan, hand-written Vulkan and CPU for align and merge. LiteRT on the NPU. Thermal and hint-session test. Answers A12 and A14. | E0.4 Compute benchmark |
@@ -125,7 +124,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | TEST-001 | P0 | CI pipeline for build, lint, unit and schema checks. Also check that every commit has a DCO sign-off (PLAY-009). | E1.1 Build and CI |
 | todo | TEST-002 | P0 | Golden test framework with metric tolerances | E1.1 Build and CI |
 | todo | TEST-003 | P0 | Camera simulator that replays recorded bursts | E1.1 Build and CI, E1.7 |
-| todo | TEST-004 | P0 | Native library 16 KB alignment check in CI | E1.1 Build and CI |
+| done | TEST-004 | P0 | Native library 16 KB alignment check in CI | E1.1 Build and CI |
 | todo | TEST-005 | P0 | Dependency license and advisory checks | E1.1 Build and CI |
 | todo | CAP-001 | P0 | Build a `CapabilityReport` at startup and expose it to the core | E1.2 Camera layer |
 | todo | CAP-002 | P0 | Identify the device and load its device pack, or run in generic mode | E1.2 Camera layer |
@@ -494,6 +493,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-22 | TEST-004: `scripts/check-16kb.sh` builds both APKs and checks their native libraries. `.github/workflows/ci.yml` runs it on `master` and on pull requests. The other CI jobs are TEST-001. |
 | 2026-12-22 | PLAY-001, part 2: Halide 22.1 from its Python package, pinned in `kernels/requirements.txt`. The test kernel `add_offset` runs on the desktop (x86-64) and on an arm64 Android 15 device. CPU only, Vulkan comes with E0.4. |
 | 2026-12-22 | PLAY-001, part 1: Cargo workspace, `core/camphore-jni`, `kernels/` with CMake, and a Gradle task that runs `cargo-ndk`. Tests pass on an arm64 Android 15 device with 4 KB pages. All native libraries in the APK are aligned for 16 KB, not yet run on a 16 KB device. |
 | 2026-12-22 | Added the ADR process and ADRs 0001 to 0006 in `docs/adr/` (OSS-002). |

@@ -48,6 +48,7 @@ These work today:
 cargo test --workspace                                   # Rust tests on the desktop
 cargo clippy --workspace --all-targets -- -D warnings    # Rust lint
 cargo fmt --check                                        # Rust format
+./scripts/check-16kb.sh                                  # builds both APKs, checks 16 KB alignment (TEST-004), runs in CI
 ```
 
 These are planned and do not exist yet. Move each one up when its task creates it.
@@ -55,7 +56,6 @@ These are planned and do not exist yet. Move each one up when its task creates i
 | Command | Purpose |
 | --- | --- |
 | `./scripts/check.sh` | Format, lint, unit tests and schema validation in one go |
-| `./scripts/check-16kb.sh` | 16 KB alignment of native libraries (TEST-004) |
 | `cargo run -p camphore-cli -- render\|verify-pack\|golden\|compare\|bench` | Desktop CLI |
 
 ## Hard rules
