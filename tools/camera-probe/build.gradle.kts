@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -24,4 +25,6 @@ android {
 
 dependencies {
     implementation(project(":camera"))
+    implementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.junit)
 }

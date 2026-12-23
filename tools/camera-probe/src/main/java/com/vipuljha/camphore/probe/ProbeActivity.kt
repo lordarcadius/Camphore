@@ -5,19 +5,27 @@ import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
+import android.view.WindowManager
 import android.widget.ScrollView
 import android.widget.TextView
 import com.vipuljha.camphore.camera.CameraReport
+import com.vipuljha.camphore.camera.CapabilityReport
 import com.vipuljha.camphore.camera.readCapabilityReport
 import java.io.File
 import kotlin.concurrent.thread
 
-/** Saves the capability report to the app's files folder, where `run.sh` picks it up. */
+/**
+ * Saves the capability report, runs the stream tests and saves their results. `run.sh` copies both files.
+ * - The results are saved after each test, so a crash loses one test only.
+ * - Nothing catches an error outside a test, because `run.sh` notices a crash and stops waiting.
+ * - The extras `tests` (for example `A1,A3`) and `ringSeconds` shorten a run during development.
+ */
 class ProbeActivity : Activity() {
     private lateinit var status: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         status = TextView(this)
         setContentView(
             ScrollView(this).apply {
@@ -37,37 +45,55 @@ class ProbeActivity : Activity() {
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             probe()
         } else {
-            status.setText(R.string.permission_needed)
+            show(getString(R.string.permission_needed))
         }
     }
 
     private fun probe() {
-        status.setText(R.string.reading)
         thread {
-            val message = try {
-                val cameras = saveReport().joinToString("\n", transform = ::summaryOf)
-                getString(R.string.saved, REPORT_FILE, cameras)
-            } catch (e: Exception) {
-                Log.e(TAG, "The probe failed", e)
-                getString(R.string.failed, e.toString())
-            }
-            runOnUiThread { status.text = message }
+            show(getString(R.string.reading))
+            val report = readCapabilityReport(this)
+            save(REPORT_FILE, report.toJson())
+            show(report.cameras.joinToString("\n", transform = ::summaryOf))
+            runStreamTests(report)
+            show(getString(R.string.done))
         }
     }
 
-    private fun saveReport(): List<CameraReport> {
-        val report = readCapabilityReport(this)
-        val unfinished = File(filesDir, "$REPORT_FILE.tmp")
-        unfinished.writeText(report.toJson())
-        check(unfinished.renameTo(File(filesDir, REPORT_FILE))) { "Cannot save $REPORT_FILE" }
-        return report.cameras
+    private fun runStreamTests(report: CapabilityReport) {
+        val ids = intent.getStringExtra("tests").orEmpty().split(',').filter { it.isNotBlank() }.toSet()
+        val ringSeconds = intent.getIntExtra("ringSeconds", 300)
+        val results = mutableListOf<TestResult>()
+        fun save(complete: Boolean) =
+            save(TESTS_FILE, StreamTestReport(device = report.device, complete = complete, results = results).toJson())
+
+        CameraRig(this).use { rig ->
+            StreamTests(this, report, rig, ringSeconds).run(ids, onStart = ::show) { result ->
+                results += result
+                save(complete = false)
+                show("${result.outcome}: ${result.reason}")
+            }
+        }
+        save(complete = true)
+    }
+
+    private fun save(name: String, json: String) {
+        val unfinished = File(filesDir, "$name.tmp")
+        unfinished.writeText(json)
+        check(unfinished.renameTo(File(filesDir, name))) { "Cannot save $name" }
+    }
+
+    private fun show(line: String) {
+        Log.i(TAG, line)
+        runOnUiThread { status.append("$line\n\n") }
     }
 
     private fun summaryOf(camera: CameraReport): String =
-        "${camera.id}: " + (camera.error ?: "${camera.details?.facing} ${camera.details?.lens?.focalLengthsMm} mm")
+        "Camera ${camera.id}: " + (camera.error ?: "${camera.details?.facing} ${camera.lens ?: ""} ${camera.details?.lens?.focalLengthsMm} mm")
 
     private companion object {
         const val TAG = "CamphoreProbe"
         const val REPORT_FILE = "capability-report.json"
+        const val TESTS_FILE = "stream-tests.json"
     }
 }

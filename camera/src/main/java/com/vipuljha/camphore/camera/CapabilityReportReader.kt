@@ -42,7 +42,8 @@ private fun readDeviceInfo(appPackage: String) = DeviceInfo(
     appPackage = appPackage,
 )
 
-private fun CameraManager.readCamera(id: String, listed: Boolean): CameraReport =
+/** Reads one camera. The entry has an error if the phone does not know [id]. */
+fun CameraManager.readCamera(id: String, listed: Boolean): CameraReport =
     try {
         CameraReport(id, listed, error = null, details = getCameraCharacteristics(id).toDetails())
     } catch (e: Exception) {

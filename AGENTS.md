@@ -46,7 +46,7 @@ These work today:
 ./gradlew lintDebug                                      # Android lint
 ./gradlew :app:connectedDebugAndroidTest                 # tests on an attached arm64 device
 ./gradlew :camera:connectedDebugAndroidTest              # camera tests on an attached device or emulator
-./tools/camera-probe/run.sh [output folder]              # saves what the cameras of an attached phone can do (CAL-001)
+./tools/camera-probe/run.sh [output folder]              # tests the cameras of an attached phone (CAL-001), about ten minutes
 cargo test --workspace                                   # Rust tests on the desktop
 cargo clippy --workspace --all-targets -- -D warnings    # Rust lint
 cargo fmt --check                                        # Rust format
