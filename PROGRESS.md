@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | CAL-001: the camera probe with the capability report and the tests for A1 to A11, not yet run on the OnePlus 13 |
+| Last finished | CAL-001: the camera probe with the capability report and the tests for A1 to A11 and A13, not yet run on the OnePlus 13 |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-23 |
 
@@ -17,10 +17,9 @@ This file says what is done, what is in progress and what comes next. It is the 
 In order, from PRD 24.4. Remove a step when it is done.
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
-2. **CAL-001, A13:** a probe test that imports RAW and YUV camera frames into Vulkan without a copy and samples them. The code needs no phone.
-3. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
-4. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
-5. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
+2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
+3. **TUNE-001:** `camphore-profile` crate: data model, schema generation, validation. No phone needed.
+4. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
 
 ## How to update this file
 
@@ -69,7 +68,7 @@ PRD 23.2. Ships: Nothing public.
 | done | PLAY-009 | P0 | DCO sign-off and `THIRD_PARTY_NOTICES` process | E0.1 Repository |
 | part | PLAY-001 | P0 | Target API and 16 KB compliance (Phase 0 and 1). The build is done: Gradle, `cargo-ndk`, CMake, Halide and JNI. CI checks the alignment (TEST-004). Left: run the app once on a device that uses 16 KB pages. | E0.2 Toolchain spike, E1.8 |
 | part | E0.2 | - | Toolchain spike: one build with Gradle, `cargo-ndk`, Halide AOT and CMake. A hello-pipeline runs on the device. Done on another arm64 device. Left: run it on the OnePlus 13. | E0.2 Toolchain spike |
-| part | CAL-001 | P0 | Probe app with JSON output. The capability report, the stream-combination checks and the tests for A1 to A11 are done. Left: run it on the OnePlus 13, and A13. | E0.3 Probe |
+| part | CAL-001 | P0 | Probe app with JSON output. The capability report, the stream-combination checks and the tests for A1 to A11 and A13 are done. Left: run it on the OnePlus 13. | E0.3 Probe |
 | todo | E0.4 | - | Compute benchmark: Halide-Vulkan, hand-written Vulkan and CPU for align and merge. LiteRT on the NPU. Thermal and hint-session test. Answers A12 and A14. | E0.4 Compute benchmark |
 | todo | E0.5 | - | Video spike: ten minutes of 4K30 HLG through a GPU pass-through to the encoder. Decides Gate C. | E0.5 Video spike |
 | todo | CAL-005 | P0 | Reference scene library started in Phase 0 and extended each phase (Phase 0 onward) | E0.6 Desktop baseline |
@@ -493,6 +492,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-23 | CAL-001, part 4: the probe now answers A13 (camera frames in Vulkan without a copy). YUV works on an arm64 device with a Mali GPU: 0.5 ms per import, and the same pixels as on the CPU. The emulator imports YUV too, but its scene has too little detail to compare. RAW works on neither: the Mali driver refuses the buffer, and the emulator gives no RAW frames that the GPU may read. If the OnePlus 13 refuses RAW too, the pipeline needs one copy per frame. |
 | 2026-12-23 | CAL-001, part 3: the probe now answers A10 (Ultra HDR and 10-bit stills, HDR display) and A11 (10-bit HLG video, stabilization, OIS). The emulator records HLG with AV1. A 10-bit HEVC encoder, an HDR display and OIS are not seen yet, because no test device has them. For PIPE-016: on the Android 15 emulator, `MediaMuxer` writes a 10-bit AVIF without its HLG tag, and `ImageDecoder` opens even a tagged one as sRGB. |
 | 2026-12-23 | CAL-001, part 2: the probe now runs the tests for A1 to A9 and the stream-combination checks, and saves `stream-tests.json`. Tried on an arm64 device with one front camera and on an emulator with a logical front camera. Neither has three rear lenses, so a PASS for A1, A2, A3 and A5 is not seen yet. Some limits are a first guess, marked in the probe README. |
 | 2026-12-23 | CAL-001, part 1: new modules `camera/` (`CapabilityReport` and its reader) and `tools/camera-probe/` (app and `run.sh`). Ran on an arm64 Android 15 device with one camera, and on an Android 15 emulator that has a logical camera with two physical ones. CI does not build these modules yet (TEST-001). |

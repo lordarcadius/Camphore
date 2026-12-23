@@ -26,8 +26,10 @@ import com.vipuljha.camphore.camera.StreamSize
 import com.vipuljha.camphore.camera.readCamera
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.math.min
 import kotlinx.serialization.json.Json
@@ -43,7 +45,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * The tests for assumptions A1 to A11 (PRD 5.1) and the session checks (PRD 7.1).
+ * The tests for assumptions A1 to A11 and A13 (PRD 5.1) and the session checks (PRD 7.1).
  * - They measure every camera, but the outcome looks at the rear lenses only.
  * - A camera that refuses to open or to stream is written into the data, and the test goes on with the next one.
  */
@@ -71,6 +73,7 @@ class StreamTests(
         Test("A10", "Can the phone write and show HDR and 10-bit stills?", ::hdrStills),
         Test("A11", "Can the main camera record 10-bit HLG, and stabilize video?", ::video),
         Test("A9", "Can RAW and preview run together at 30 fps for five minutes?", ::rawRing),
+        Test("A13", "Do RAW and YUV frames get into Vulkan without a copy?", ::vulkanImport),
     )
 
     /**
@@ -761,6 +764,60 @@ class StreamTests(
         }
     }
 
+    /** Runs last, because a driver that crashes here ends the app. */
+    private fun vulkanImport(): Verdict {
+        val vulkan = VulkanImport(context.assets)
+        return perRearLens { camera, route ->
+            rig.open(route) {
+                configure(stream(ImageFormat.YUV_420_888, checkNotNull(camera.sizes("YUV_420_888").previewSize())))
+                repeatRequest(request(), skip = 5, count = 1)
+
+                fun JsonObjectBuilder.import(format: Int, size: StreamSize?): Pair<Outcome, String> {
+                    val frame = importFrame(vulkan, format, size ?: throw RefusedException("the camera does not offer it"))
+                    put("size", size.text)
+                    put("driver", frame.info)
+                    put("channel", frame.match.channel)
+                    put("matchingPoints", frame.match.share)
+                    put("worstError", frame.match.worst)
+                    put("detail", frame.match.detail)
+                    return importVerdict(frame.match)
+                }
+                lateinit var yuv: Pair<Outcome, String>
+                lateinit var raw: Pair<Outcome, String>
+                putJsonObject("yuv") { yuv = judge { import(ImageFormat.YUV_420_888, camera.sizes("YUV_420_888").previewSize()) } }
+                putJsonObject("raw") { raw = judge { import(ImageFormat.RAW_SENSOR, camera.sizes("RAW_SENSOR").binnedSize()) } }
+                maxOf(yuv.first, raw.first) to "YUV ${yuv.second}, RAW ${raw.second}"
+            }
+        }
+    }
+
+    /**
+     * Imports one frame after the exposure has settled. That happens on the camera thread, where the image is open.
+     * The same stream runs without the GPU first, so that a stream that stops with it is an answer and not a broken test.
+     */
+    private fun OpenCamera.importFrame(vulkan: VulkanImport, format: Int, size: StreamSize): ImportedFrame {
+        configure(stream(format, size))
+        repeatRequest(request(), skip = 5, count = 1)
+        val result = CompletableFuture<ImportedFrame>()
+        val frames = AtomicInteger()
+        configure(
+            stream(format, size, usage = VulkanImport.USAGE) { image ->
+                if (frames.incrementAndGet() != FRAMES_TO_SETTLE) return@stream
+                try {
+                    result.complete(vulkan.read(image))
+                } catch (e: Exception) {
+                    result.completeExceptionally(e)
+                }
+            },
+        )
+        try {
+            repeatRequest(request(), skip = 0, count = 1)
+            return result.await("Importing the frame")
+        } catch (e: IllegalStateException) {
+            throw if (frames.get() == 0) RefusedException("the camera gives no frames that the GPU may read") else e
+        }
+    }
+
     /** Runs [measureLens] on every camera. The worst outcome of the [deciding] lenses is the outcome of the test. */
     private fun perRearLens(
         deciding: Set<Lens> = Lens.entries.toSet(),
@@ -899,6 +956,7 @@ class StreamTests(
         const val FRAMES_PER_SHOT = 8
         const val SHORT_EXPOSURE_NS = 16_000_000L
         const val VIDEO_SECONDS = 5
+        const val FRAMES_TO_SETTLE = 30
         val USABLE_BRIGHTNESS = 30.0..225.0
         val OIS_MODES = mapOf(
             "OFF" to CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF,

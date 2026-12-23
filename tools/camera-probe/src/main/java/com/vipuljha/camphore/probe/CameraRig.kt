@@ -125,7 +125,7 @@ class OpenCamera(
         physicalId: String? = route.physicalId,
         maximumResolution: Boolean = false,
         held: Int = 0,
-        usage: Long = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE,
+        usage: Long? = if (format == ImageFormat.PRIVATE) HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE else null,
         onImage: (Image) -> Unit = {},
     ): Stream = Stream(format, size, physicalId, maximumResolution, held, usage, handler, onImage).also(allStreams::add)
 
@@ -254,22 +254,22 @@ interface Output {
     fun newOutput(): OutputConfiguration
 }
 
-/** One output stream. It keeps the last [held] images open, as a ring buffer does. [usage] is for private formats only. */
+/** One output stream. It keeps the last [held] images open, as a ring buffer does. */
 class Stream(
     private val format: Int,
     val size: StreamSize,
     private val physicalId: String?,
     private val maximumResolution: Boolean,
     private val held: Int,
-    usage: Long,
+    usage: Long?,
     handler: Handler,
     private val onImage: (Image) -> Unit,
 ) : Output,
     AutoCloseable {
-    private val reader = if (format == ImageFormat.PRIVATE) {
-        ImageReader.newInstance(size.width, size.height, format, held + SPARE_IMAGES, usage)
-    } else {
+    private val reader = if (usage == null) {
         ImageReader.newInstance(size.width, size.height, format, held + SPARE_IMAGES)
+    } else {
+        ImageReader.newInstance(size.width, size.height, format, held + SPARE_IMAGES, usage)
     }
     private val ring = ArrayDeque<Image>()
 
