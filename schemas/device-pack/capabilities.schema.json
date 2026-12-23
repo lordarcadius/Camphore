@@ -1,0 +1,64 @@
+{
+  "$defs": {
+    "LensCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "binnedRaw": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "manualSensor": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "maximumResolutionRaw": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "oisData": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "tenBitVideo": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`capabilities.json`: what the probe found. A missing flag means that nobody has tested it.\nThe capability report of the running phone always wins.",
+  "properties": {
+    "lenses": {
+      "additionalProperties": {
+        "$ref": "#/$defs/LensCapabilities"
+      },
+      "description": "Flags of each lens, by the name of its file in `lenses/`.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "physicalStreams": {
+      "description": "Two rear lenses can stream at the same time.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  },
+  "title": "Capabilities",
+  "type": "object"
+}

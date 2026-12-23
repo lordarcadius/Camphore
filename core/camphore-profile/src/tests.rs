@@ -194,10 +194,14 @@ fn the_schema_and_the_loader_agree() {
 fn the_schema_and_the_loader_agree_on_odd_values() {
     fn pointers(value: &Value, path: &str, found: &mut Vec<String>) {
         found.push(path.to_owned());
-        if let Value::Object(map) = value {
-            for (key, value) in map {
-                pointers(value, &format!("{path}/{key}"), found);
-            }
+        match value {
+            Value::Object(map) => map
+                .iter()
+                .for_each(|(key, value)| pointers(value, &format!("{path}/{key}"), found)),
+            Value::Array(list) => (0..)
+                .zip(list)
+                .for_each(|(i, value)| pointers(value, &format!("{path}/{i}"), found)),
+            _ => {}
         }
     }
     let odd_values = [

@@ -4,15 +4,13 @@
 //! the stage schemas (TUNE-002).
 
 mod error;
+pub mod format;
 mod model;
-mod strict;
 
 pub use error::{ProfileError, Warning};
 pub use model::{Look, Mode, Modes, Profile, Requires, SCHEMA, Scope, Stage};
 
-use serde_ignored::Path;
-use serde_json::Value;
-use strict::{UniqueKeys, find_other_type};
+use format::{Document, FormatVersion};
 
 #[derive(Debug)]
 pub struct Loaded {
@@ -27,23 +25,17 @@ impl Profile {
     /// - A look intensity outside its range is moved to the nearest limit and reported.
     /// - Keys that are not set stay `None`, so that layers can be merged later.
     pub fn from_json(bytes: &[u8]) -> Result<Loaded, ProfileError> {
-        let invalid = |error: serde_json::Error| ProfileError::Invalid(error.to_string());
-        let text = std::str::from_utf8(bytes).map_err(|e| ProfileError::Invalid(e.to_string()))?;
-        let UniqueKeys(file) = serde_json::from_str(text).map_err(invalid)?;
-        let Some(schema) = file.get("schema").and_then(Value::as_str) else {
+        let file = Document::parse(bytes).map_err(ProfileError::Invalid)?;
+        let Some(schema) = file.schema() else {
             return Err(ProfileError::Invalid("no schema".to_owned()));
         };
-        let is_newer = is_newer_minor(schema)?;
-
-        let mut unknown = Vec::new();
-        let mut json = serde_json::Deserializer::from_str(text);
-        let mut profile: Profile =
-            serde_ignored::deserialize(&mut json, |path| unknown.push(key_path(&path)))
-                .map_err(invalid)?;
-        let loaded = serde_json::to_value(&profile).map_err(invalid)?;
-        if let Some(key) = find_other_type(&file, &loaded) {
-            return Err(ProfileError::Invalid(format!("wrong type of {key}")));
-        }
+        let is_newer = match FormatVersion::of(schema, "camphore.profile") {
+            FormatVersion::Current => false,
+            FormatVersion::NewerMinor => true,
+            FormatVersion::NewerMajor => return Err(ProfileError::TooNew(schema.to_owned())),
+            FormatVersion::OtherFormat => return Err(ProfileError::NotAProfile(schema.to_owned())),
+        };
+        let (mut profile, unknown) = file.read::<Profile>().map_err(ProfileError::Invalid)?;
         profile.check()?;
 
         let mut warnings = Vec::new();
@@ -67,51 +59,6 @@ impl Profile {
 /// The JSON Schema of `profile.json`, as committed in `schemas/profile.schema.json`.
 pub fn json_schema() -> serde_json::Value {
     schemars::schema_for!(Profile).to_value()
-}
-
-/// Version 1.0 is written as `/1`, and a later minor version as `/1.1`.
-fn is_newer_minor(schema: &str) -> Result<bool, ProfileError> {
-    if schema == SCHEMA {
-        return Ok(false);
-    }
-    let not_a_profile = || ProfileError::NotAProfile(schema.to_owned());
-    let version = schema
-        .strip_prefix("camphore.profile/")
-        .ok_or_else(not_a_profile)?;
-    let (major, minor) = match version.split_once('.') {
-        Some((major, minor)) => (major, Some(minor)),
-        None => (version, None),
-    };
-    let is_number = |text: &str| {
-        !text.starts_with('0') && !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
-    };
-    if !is_number(major) || !minor.is_none_or(is_number) {
-        return Err(not_a_profile());
-    }
-    if major == "1" {
-        Ok(true)
-    } else {
-        Err(ProfileError::TooNew(schema.to_owned()))
-    }
-}
-
-/// The path without the marks that `serde_ignored` adds for optional values.
-fn key_path(path: &Path) -> String {
-    match path {
-        Path::Root => String::new(),
-        Path::Seq { parent, index } => join(parent, &index.to_string()),
-        Path::Map { parent, key } => join(parent, key),
-        Path::Some { parent }
-        | Path::NewtypeStruct { parent }
-        | Path::NewtypeVariant { parent } => key_path(parent),
-    }
-}
-
-fn join(parent: &Path, key: &str) -> String {
-    match key_path(parent) {
-        path if path.is_empty() => key.to_owned(),
-        path => format!("{path}.{key}"),
-    }
 }
 
 #[cfg(test)]

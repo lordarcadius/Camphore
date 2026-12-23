@@ -86,6 +86,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "175812e0be2bccb6abe50bb8d566126198344f707e304f45c648fd8f2cc0365e"
 
 [[package]]
+name = "camphore-cli"
+version = "0.1.0"
+dependencies = [
+ "camphore-devicepack",
+ "serde_json",
+]
+
+[[package]]
+name = "camphore-devicepack"
+version = "0.1.0"
+dependencies = [
+ "camphore-profile",
+ "jsonschema",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "camphore-jni"
 version = "0.1.0"
 dependencies = [

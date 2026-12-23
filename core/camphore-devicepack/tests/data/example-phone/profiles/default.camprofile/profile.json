@@ -1,0 +1,6 @@
+{
+  "schema": "camphore.profile/1",
+  "id": "example-phone-default",
+  "name": "Example Phone Default",
+  "modes": { "photo": { "look": { "ref": "natural", "intensity": 0.8 } } }
+}

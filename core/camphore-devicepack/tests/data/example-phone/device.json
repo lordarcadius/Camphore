@@ -1,0 +1,13 @@
+{
+  "schema": "camphore.device-pack/1",
+  "id": "example-phone",
+  "name": "Example Phone",
+  "version": "0.1.0",
+  "status": "experimental",
+  "maintainers": ["example-maintainer"],
+  "requires": { "appMin": "1.0.0" },
+  "match": [
+    { "manufacturer": "Example", "model": "EX100", "device": "ex100", "product": "ex100_global" },
+    { "manufacturer": "Example", "model": "EX101" }
+  ]
+}

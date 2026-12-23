@@ -1,0 +1,55 @@
+{
+  "$defs": {
+    "Illuminant": {
+      "additionalProperties": false,
+      "properties": {
+        "forwardMatrix": {
+          "description": "Turns camera RGB, after white balance, into CIE XYZ with a D50 white point.\nThe rows are X, Y and Z, the columns are R, G and B. White stays white, so the rows add up to 0.9642, 1 and 0.8249.\nAndroid calls this the forward matrix.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "temperatureK": {
+          "description": "Correlated color temperature of the light in kelvin.",
+          "format": "double",
+          "maximum": 25000.0,
+          "minimum": 1000.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "temperatureK",
+        "forwardMatrix"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`calibration/color/<lens>.json`: colors of one lens, measured under two lights.",
+  "properties": {
+    "illuminants": {
+      "description": "The light with the lower color temperature comes first.",
+      "items": {
+        "$ref": "#/$defs/Illuminant"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    }
+  },
+  "required": [
+    "illuminants"
+  ],
+  "title": "ColorCalibration",
+  "type": "object"
+}

@@ -1,0 +1,119 @@
+{
+  "$defs": {
+    "DeviceMatch": {
+      "additionalProperties": false,
+      "description": "Values of `android.os.Build`, as in the capability report. A missing value matches every phone.",
+      "properties": {
+        "device": {
+          "minLength": 1,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "manufacturer": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "model": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "product": {
+          "minLength": 1,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "manufacturer",
+        "model"
+      ],
+      "type": "object"
+    },
+    "Requires": {
+      "additionalProperties": false,
+      "properties": {
+        "appMin": {
+          "description": "Lowest Camphore version that can use this pack, such as 1.0.0.",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "appMin"
+      ],
+      "type": "object"
+    },
+    "Status": {
+      "description": "How far the work on a pack is (PRD 16.4).",
+      "enum": [
+        "experimental",
+        "calibrated",
+        "tuned",
+        "verified"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`device.json`: which phone a device pack is for. Its version counts for every file of the pack.",
+  "properties": {
+    "id": {
+      "description": "The name of the pack's folder.",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "maintainers": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "match": {
+      "description": "The phones this pack is for. One match is enough.",
+      "items": {
+        "$ref": "#/$defs/DeviceMatch"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "requires": {
+      "$ref": "#/$defs/Requires"
+    },
+    "schema": {
+      "const": "camphore.device-pack/1",
+      "description": "Format and version of this pack.",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "version": {
+      "description": "Version of the pack itself, such as 1.0.0.",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "version",
+    "status",
+    "maintainers",
+    "requires",
+    "match"
+  ],
+  "title": "Device",
+  "type": "object"
+}

@@ -8,8 +8,8 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | TUNE-001: the `camphore-profile` crate and `schemas/profile.schema.json` |
-| Waiting on the maintainer | [ADR 0007](docs/adr/0007-profile-format-rules.md) (profile format) needs a yes or no. OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
+| Last finished | DEV-002: the device pack loader and `camphore-cli verify-pack` |
+| Waiting on the maintainer | [ADR 0007](docs/adr/0007-profile-format-rules.md) (profile format) and [ADR 0008](docs/adr/0008-device-pack-format-rules.md) (device pack format) need a yes or no. OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-23 |
 
 ## Next steps
@@ -18,7 +18,7 @@ In order, from PRD 24.4. Remove a step when it is done.
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
-3. **DEV-001, DEV-002:** `camphore-devicepack` crate and `camphore-cli verify-pack`. No phone needed.
+3. **TEST-001:** CI jobs for the Rust tests, clippy and rustfmt, the Kotlin unit tests and lint, and the DCO check. Not in PRD 24.4, but nothing in CI protects the committed schemas yet. No phone needed.
 
 ## How to update this file
 
@@ -147,9 +147,9 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | PIPE-020 | P0 | Determinism tests: CPU golden outputs and GPU tolerance tests (Phase 1 onward) | E1.4 Pipeline v0 |
 | todo | COL-001 | P0 | Per-lens two-illuminant color matrices from the device pack | E1.4 Pipeline v0 |
 | todo | COL-002 | P0 | Working and output color spaces as in 9.1 | E1.4 Pipeline v0 |
-| todo | LENS-001 | P0 | Multi-lens model in the device-pack schema | E1.5 Data formats |
-| todo | DEV-001 | P0 | JSON Schemas for pack files, versioned | E1.5 Data formats |
-| todo | DEV-002 | P0 | Rust loader and validator, and `camphore-cli verify-pack` | E1.5 Data formats |
+| part | LENS-001 | P0 | Multi-lens model in the device-pack schema. Done: camera IDs, zoom ratio and color per lens. Left: the measured values of PRD 11.4 (CAL-009, CAL-010). | E1.5 Data formats |
+| part | DEV-001 | P0 | JSON Schemas for pack files, versioned. Done: `device.json`, `capabilities.json`, `lenses/`, `calibration/color/` and profiles. Left: the other files of PRD 16.1, each with the task that needs it. | E1.5 Data formats |
+| done | DEV-002 | P0 | Rust loader and validator, and `camphore-cli verify-pack`. Files without a format are listed as not checked. | E1.5 Data formats |
 | todo | DEV-003 | P0 | Matching by model strings and camera fingerprint, plus the generic pack | E1.5 Data formats |
 | todo | DEV-004 | P0 | OnePlus 13 pack: draft in Phase 1 (probe data), calibrated in Phase 3, verified in Phase 6 (Phase 1, 3, 6) | E1.5 Data formats, E3.7, E6.3 |
 | done | TUNE-001 | P0 | Profile data model and JSON Schemas generated from Rust types. Stage names and `params` are not checked until TUNE-002. | E1.5 Data formats |
@@ -164,7 +164,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | UI-007 | P0 | Basic settings | E1.6 UI shell |
 | todo | UI-018 | P0 | Macrobenchmark jank tests in CI (Phase 1 onward) | E1.6 UI shell |
 | todo | CAL-002 | P0 | `camphore-cli render` from DNG bursts, matching on-device output within tolerance | E1.7 Tooling |
-| todo | CAL-003 | P0 | `camphore-cli verify-pack` and profile validation | E1.7 Tooling |
+| part | CAL-003 | P0 | `camphore-cli verify-pack` and profile validation. Done: `verify-pack`, which also checks the profiles in a pack. Left: `camphore-cli profile validate`. | E1.7 Tooling |
 | todo | CAL-004 | P0 | Bench harness with stage timings and thermal logging | E1.7 Tooling |
 | todo | PRO-010 | P0 | EXIF and XMP metadata with profile and device-pack IDs, and a privacy setting | E1.8 Security, Play and metadata |
 | todo | SEC-001 | P0 | No `INTERNET` permission in v1.0, enforced by a CI check on the merged manifest | E1.8 Security, Play and metadata |
@@ -492,6 +492,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-23 | DEV-001, DEV-002, LENS-001: new crate `core/camphore-devicepack` with the types, schemas and loader of a device pack, and `tools/camphore-cli` with `verify-pack`. Tested with an invented phone. No real pack exists yet (DEV-004). |
 | 2026-12-23 | TUNE-001: new crate `core/camphore-profile` with the model of `profile.json`, its loader and the generated `schemas/profile.schema.json`. The app does not use it yet. CI does not run `cargo test` yet (TEST-001), so the check of the committed schema runs only on a PC. |
 | 2026-12-23 | CAL-001, part 4: the probe now answers A13 (camera frames in Vulkan without a copy). YUV works on an arm64 device with a Mali GPU: 0.5 ms per import, and the same pixels as on the CPU. The emulator imports YUV too, but its scene has too little detail to compare. RAW works on neither: the Mali driver refuses the buffer, and the emulator gives no RAW frames that the GPU may read. If the OnePlus 13 refuses RAW too, the pipeline needs one copy per frame. |
 | 2026-12-23 | CAL-001, part 3: the probe now answers A10 (Ultra HDR and 10-bit stills, HDR display) and A11 (10-bit HLG video, stabilization, OIS). The emulator records HLG with AV1. A 10-bit HEVC encoder, an HDR display and OIS are not seen yet, because no test device has them. For PIPE-016: on the Android 15 emulator, `MediaMuxer` writes a 10-bit AVIF without its HLG tag, and `ImageDecoder` opens even a tagged one as sRGB. |

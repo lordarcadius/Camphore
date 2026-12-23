@@ -1,0 +1,12 @@
+[package]
+name = "camphore-cli"
+description = "Desktop command line tool for Camphore"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+camphore-devicepack = { path = "../../core/camphore-devicepack" }
+serde_json = "1.0.157"

@@ -49,7 +49,8 @@ These work today:
 ./gradlew :tools:camera-probe:connectedDebugAndroidTest  # Vulkan import test on an attached device or emulator
 ./tools/camera-probe/run.sh [output folder]              # tests the cameras of an attached phone (CAL-001), about ten minutes
 cargo test --workspace                                   # Rust tests on the desktop
-UPDATE_SCHEMAS=1 cargo test -p camphore-profile          # writes schemas/profile.schema.json after a change to the types
+UPDATE_SCHEMAS=1 cargo test --workspace                  # writes schemas/ after a change to the Rust types
+cargo run -p camphore-cli -- verify-pack <folder>        # checks a device pack, --json for scripts
 cargo clippy --workspace --all-targets -- -D warnings    # Rust lint
 cargo fmt --check                                        # Rust format
 ./scripts/check-16kb.sh                                  # builds both APKs, checks 16 KB alignment (TEST-004), runs in CI
@@ -60,7 +61,7 @@ These are planned and do not exist yet. Move each one up when its task creates i
 | Command | Purpose |
 | --- | --- |
 | `./scripts/check.sh` | Format, lint, unit tests and schema validation in one go |
-| `cargo run -p camphore-cli -- render\|verify-pack\|golden\|compare\|bench` | Desktop CLI |
+| `cargo run -p camphore-cli -- render\|golden\|compare\|bench` | Desktop CLI |
 
 ## Hard rules
 

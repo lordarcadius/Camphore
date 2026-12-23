@@ -1,0 +1,7 @@
+{
+  "physicalStreams": true,
+  "lenses": {
+    "main": { "binnedRaw": true, "maximumResolutionRaw": false, "manualSensor": true, "oisData": true, "tenBitVideo": true },
+    "telephoto": { "binnedRaw": true, "manualSensor": true }
+  }
+}
