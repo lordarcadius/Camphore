@@ -46,6 +46,15 @@ data class TestResult(
 @Serializable
 enum class Outcome { PASS, INCONCLUSIVE, FAIL, ERROR }
 
+/**
+ * The best of several ways to do the same thing.
+ * A FAIL next to an ERROR stays open, because the way that broke could have passed.
+ */
+fun Collection<Pair<Outcome, String>>.best(): Pair<Outcome, String> {
+    val best = minBy { it.first }
+    return if (best.first == Outcome.FAIL) maxBy { it.first } else best
+}
+
 data class Verdict(val outcome: Outcome, val reason: String, val data: JsonElement)
 
 /**

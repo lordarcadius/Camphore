@@ -75,15 +75,9 @@ fun List<StreamSize>.binnedSize(): StreamSize? =
 fun zoomSteps(min: Float, max: Float, count: Int = 10): List<Float> =
     List(count) { (min * Math.pow((max / min).toDouble(), it / (count - 1.0))).toFloat().coerceIn(min, max) }
 
-/**
- * The best result for each lens, because it is enough if one camera ID reaches it.
- * A FAIL next to an ERROR stays open, because the camera that broke could have passed.
- */
+/** The best result for each lens, because it is enough if one camera ID reaches it. */
 fun bestPerLens(results: List<Pair<Lens, Pair<Outcome, String>>>): Map<Lens, Pair<Outcome, String>> =
-    results.groupBy({ it.first }, { it.second }).mapValues { (_, outcomes) ->
-        val best = outcomes.minBy { it.first }
-        if (best.first == Outcome.FAIL) outcomes.maxBy { it.first } else best
-    }
+    results.groupBy({ it.first }, { it.second }).mapValues { (_, outcomes) -> outcomes.best() }
 
 /**
  * Answers A2 for one camera.

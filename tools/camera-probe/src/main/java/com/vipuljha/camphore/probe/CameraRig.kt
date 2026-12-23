@@ -13,6 +13,7 @@ import android.hardware.camera2.CaptureFailure
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
+import android.hardware.camera2.params.DynamicRangeProfiles
 import android.hardware.camera2.params.OutputConfiguration
 import android.hardware.camera2.params.SessionConfiguration
 import android.media.Image
@@ -115,7 +116,7 @@ class OpenCamera(
 
     private val executor = Executor(handler::post)
     private val allStreams = mutableListOf<Stream>()
-    private var current: List<Stream> = emptyList()
+    private var current: List<Output> = emptyList()
     private lateinit var session: CameraCaptureSession
 
     fun stream(
@@ -124,11 +125,22 @@ class OpenCamera(
         physicalId: String? = route.physicalId,
         maximumResolution: Boolean = false,
         held: Int = 0,
+        usage: Long = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE,
         onImage: (Image) -> Unit = {},
-    ): Stream = Stream(format, size, physicalId, maximumResolution, held, handler, onImage).also(allStreams::add)
+    ): Stream = Stream(format, size, physicalId, maximumResolution, held, usage, handler, onImage).also(allStreams::add)
+
+    /** Sends HLG frames to [surface], which belongs to the caller. */
+    fun hlgOutput(surface: Surface): Output = object : Output {
+        override val surface = surface
+
+        override fun newOutput() = OutputConfiguration(surface).also { output ->
+            route.physicalId?.let(output::setPhysicalCameraId)
+            output.dynamicRangeProfile = DynamicRangeProfiles.HLG10
+        }
+    }
 
     /** What the phone answers for these streams, or `null` if it cannot say. */
-    fun supports(vararg streams: Stream): Boolean? =
+    fun supports(vararg streams: Output): Boolean? =
         try {
             device.isSessionConfigurationSupported(configurationOf(streams.toList(), CompletableFuture()))
         } catch (_: UnsupportedOperationException) {
@@ -138,7 +150,7 @@ class OpenCamera(
         }
 
     /** Starts a session with [streams] in place of the current one. Returns how long that took in milliseconds. */
-    fun configure(vararg streams: Stream): Double {
+    fun configure(vararg streams: Output): Double {
         val configured = CompletableFuture<CameraCaptureSession>()
         val start = System.nanoTime()
         try {
@@ -195,7 +207,7 @@ class OpenCamera(
         released.await("Releasing the streams")
     }
 
-    private fun configurationOf(streams: List<Stream>, configured: CompletableFuture<CameraCaptureSession>) =
+    private fun configurationOf(streams: List<Output>, configured: CompletableFuture<CameraCaptureSession>) =
         SessionConfiguration(
             SessionConfiguration.SESSION_REGULAR,
             streams.map { it.newOutput() },
@@ -235,31 +247,40 @@ class OpenCamera(
         }
 }
 
-/** One output stream. It keeps the last [held] images open, as a ring buffer does. */
+/** Something a session can send frames to. */
+interface Output {
+    val surface: Surface
+
+    fun newOutput(): OutputConfiguration
+}
+
+/** One output stream. It keeps the last [held] images open, as a ring buffer does. [usage] is for private formats only. */
 class Stream(
     private val format: Int,
     val size: StreamSize,
     private val physicalId: String?,
     private val maximumResolution: Boolean,
     private val held: Int,
+    usage: Long,
     handler: Handler,
     private val onImage: (Image) -> Unit,
-) : AutoCloseable {
+) : Output,
+    AutoCloseable {
     private val reader = if (format == ImageFormat.PRIVATE) {
-        ImageReader.newInstance(size.width, size.height, format, held + SPARE_IMAGES, HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE)
+        ImageReader.newInstance(size.width, size.height, format, held + SPARE_IMAGES, usage)
     } else {
         ImageReader.newInstance(size.width, size.height, format, held + SPARE_IMAGES)
     }
     private val ring = ArrayDeque<Image>()
 
-    val surface: Surface = reader.surface
+    override val surface: Surface = reader.surface
     val timestamps: MutableList<Long> = Collections.synchronizedList(ArrayList())
 
     init {
         reader.setOnImageAvailableListener(::receive, handler)
     }
 
-    fun newOutput() = OutputConfiguration(surface).also { output ->
+    override fun newOutput() = OutputConfiguration(surface).also { output ->
         physicalId?.let(output::setPhysicalCameraId)
         if (maximumResolution) {
             output.addSensorPixelModeUsed(CameraMetadata.SENSOR_PIXEL_MODE_MAXIMUM_RESOLUTION)
@@ -286,7 +307,7 @@ class Stream(
 
 private const val TIMEOUT_SECONDS = 10L
 
-private fun <T> CompletableFuture<T>.await(what: String): T =
+fun <T> CompletableFuture<T>.await(what: String): T =
     try {
         orTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).get()
     } catch (e: ExecutionException) {

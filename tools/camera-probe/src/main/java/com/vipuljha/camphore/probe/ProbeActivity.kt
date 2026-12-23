@@ -2,10 +2,14 @@ package com.vipuljha.camphore.probe
 
 import android.Manifest
 import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.TextView
 import com.vipuljha.camphore.camera.CameraReport
@@ -22,17 +26,17 @@ import kotlin.concurrent.thread
  */
 class ProbeActivity : Activity() {
     private lateinit var status: TextView
+    private lateinit var log: ScrollView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         status = TextView(this)
-        setContentView(
-            ScrollView(this).apply {
-                fitsSystemWindows = true
-                addView(status)
-            },
-        )
+        log = ScrollView(this).apply {
+            fitsSystemWindows = true
+            addView(status)
+        }
+        setContentView(log)
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             probe()
         } else {
@@ -68,7 +72,7 @@ class ProbeActivity : Activity() {
             save(TESTS_FILE, StreamTestReport(device = report.device, complete = complete, results = results).toJson())
 
         CameraRig(this).use { rig ->
-            StreamTests(this, report, rig, ringSeconds).run(ids, onStart = ::show) { result ->
+            StreamTests(this, report, rig, ringSeconds, ::showHdr).run(ids, onStart = ::show) { result ->
                 results += result
                 save(complete = false)
                 show("${result.outcome}: ${result.reason}")
@@ -86,6 +90,25 @@ class ProbeActivity : Activity() {
     private fun show(line: String) {
         Log.i(TAG, line)
         runOnUiThread { status.append("$line\n\n") }
+    }
+
+    /**
+     * Shows [picture] in an HDR window for a few seconds. Returns how much brighter than SDR white the display gets.
+     * At half brightness the display has room left, also in a bright place.
+     */
+    private fun showHdr(picture: Bitmap): Float {
+        fun setWindow(view: View, mode: Int, brightness: Float) = runOnUiThread {
+            setContentView(view)
+            window.colorMode = mode
+            window.attributes = window.attributes.apply { screenBrightness = brightness }
+        }
+        setWindow(ImageView(this).apply { setImageBitmap(picture) }, ActivityInfo.COLOR_MODE_HDR, brightness = 0.5f)
+        val highest = List(40) {
+            Thread.sleep(100)
+            display.hdrSdrRatio
+        }.max()
+        setWindow(log, ActivityInfo.COLOR_MODE_DEFAULT, WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
+        return highest
     }
 
     private fun summaryOf(camera: CameraReport): String =

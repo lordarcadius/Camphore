@@ -3,7 +3,10 @@ package com.vipuljha.camphore.probe
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.ColorSpace
 import android.graphics.ImageFormat
+import android.hardware.HardwareBuffer
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
@@ -11,6 +14,9 @@ import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.media.Image
+import android.media.MediaCodecInfo
+import android.media.MediaCodecInfo.CodecCapabilities
+import android.media.MediaFormat
 import android.os.BatteryManager
 import android.os.PowerManager
 import android.util.Range
@@ -18,6 +24,7 @@ import com.vipuljha.camphore.camera.CameraReport
 import com.vipuljha.camphore.camera.CapabilityReport
 import com.vipuljha.camphore.camera.StreamSize
 import com.vipuljha.camphore.camera.readCamera
+import java.io.File
 import java.util.Locale
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -36,7 +43,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * The tests for assumptions A1 to A9 (PRD 5.1) and the session checks (PRD 7.1).
+ * The tests for assumptions A1 to A11 (PRD 5.1) and the session checks (PRD 7.1).
  * - They measure every camera, but the outcome looks at the rear lenses only.
  * - A camera that refuses to open or to stream is written into the data, and the test goes on with the next one.
  */
@@ -45,6 +52,7 @@ class StreamTests(
     private val report: CapabilityReport,
     private val rig: CameraRig,
     private val ringSeconds: Int,
+    private val showHdr: (Bitmap) -> Float,
 ) {
     private class Test(val id: String, val question: String, val run: () -> Verdict)
 
@@ -60,6 +68,8 @@ class StreamTests(
         Test("A7", "Is the RAW metadata complete?", ::rawMetadata),
         Test("A8", "Are noise reduction and edge enhancement off when asked?", ::processingOff),
         Test("SESSIONS", "Which stream combinations does the phone accept?", ::sessionChecks),
+        Test("A10", "Can the phone write and show HDR and 10-bit stills?", ::hdrStills),
+        Test("A11", "Can the main camera record 10-bit HLG, and stabilize video?", ::video),
         Test("A9", "Can RAW and preview run together at 30 fps for five minutes?", ::rawRing),
     )
 
@@ -485,6 +495,172 @@ class StreamTests(
         }
     }
 
+    private fun hdrStills(): Verdict {
+        lateinit var ultraHdr: Pair<Outcome, String>
+        lateinit var display: Pair<Outcome, String>
+        val tenBit = mutableMapOf<String, Pair<Outcome, String>>()
+        val data = buildJsonArray {
+            addJsonObject {
+                put("format", "Ultra HDR JPEG")
+                ultraHdr = judge {
+                    val gainMap = ultraHdrRoundTrip().gainmap ?: throw RefusedException("The gain map is lost")
+                    put("ratio", gainMap.ratioMax[0])
+                    put("gainMapIsGradient", gainMap.isGradient())
+                    if (abs(gainMap.ratioMax[0] - GAIN_MAP_RATIO) < 0.2f && gainMap.isGradient()) {
+                        Outcome.PASS to "valid"
+                    } else {
+                        Outcome.FAIL to "the gain map changed"
+                    }
+                }
+            }
+            for (codec in TenBitCodec.entries) addJsonObject {
+                put("format", codec.stillName)
+                tenBit[codec.stillName] = judge {
+                    val file = File.createTempFile("still", null, context.cacheDir)
+                    try {
+                        val decoded = tenBitRoundTrip(codec, file)
+                        val error = decoded.rampError()
+                        put("decodedAs", "${decoded.config} ${decoded.colorSpace?.name}")
+                        put("rampError", error)
+                        put("fileColorTransfer", readFormat(file).intOrNull(MediaFormat.KEY_COLOR_TRANSFER))
+                        tenBitVerdict(decoded.isTenBit, error, decoded.colorSpace == ColorSpace.get(ColorSpace.Named.BT2020_HLG))
+                    } finally {
+                        file.delete()
+                    }
+                }
+            }
+            addJsonObject {
+                put("format", "display")
+                display = judge {
+                    val screen = context.display
+                    put("hdrTypes", screen.mode.supportedHdrTypes.contentToString())
+                    if (!screen.isHdr) throw RefusedException("not an HDR display")
+                    val ratio = showHdr(ultraHdrPicture())
+                    put("reportsRatio", screen.isHdrSdrRatioAvailable)
+                    put("highestRatio", ratio)
+                    displayVerdict(screen.isHdrSdrRatioAvailable, ratio)
+                }
+            }
+        }
+        val (outcome, reason) = stillVerdict(ultraHdr, tenBit, display)
+        return Verdict(outcome, reason, data)
+    }
+
+    /** Each part has its own outcome, so that a camera without HLG still says what it can stabilize. */
+    private fun video(): Verdict = perRearLens(deciding = setOf(Lens.MAIN)) { camera, route ->
+        val stabilization = rig.open(route) {
+            val size = checkNotNull(camera.sizes("PRIVATE").previewSize())
+            configure(stream(ImageFormat.PRIVATE, size, usage = HardwareBuffer.USAGE_VIDEO_ENCODE))
+            repeatRequest(request(CameraDevice.TEMPLATE_RECORD), skip = 15, count = 1)
+            putJsonObject("ois") { attempt { putOis(this@open, camera) } }
+            lateinit var modes: Map<String, Pair<Outcome, String>>
+            putJsonObject("stabilization") { modes = tryStabilization(this@open, camera) }
+            modes
+        }
+        lateinit var hlg: Pair<Outcome, String>
+        putJsonObject("hlg") { hlg = judge { recordHlg(camera, route) } }
+        videoVerdict(hlg, stabilization)
+    }
+
+    private fun JsonObjectBuilder.putOis(open: OpenCamera, camera: CameraReport) = with(open) {
+        val lens = camera.details?.lens
+        fun result(configure: CaptureRequest.Builder.() -> Unit): CaptureResult {
+            val total = repeatRequest(request(CameraDevice.TEMPLATE_RECORD, configure), skip = 15, count = 1).last()
+            return total.ofLens() ?: total
+        }
+        OIS_MODES.filterKeys { it in lens?.opticalStabilizationModes.orEmpty() }.forEach { (name, mode) ->
+            val got = result { set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, mode) }.get(CaptureResult.LENS_OPTICAL_STABILIZATION_MODE)
+            put("follows$name", got == mode)
+        }
+        if ("ON" in lens?.oisDataModes.orEmpty()) {
+            val on = CameraMetadata.STATISTICS_OIS_DATA_MODE_ON
+            val samples = result { set(CaptureRequest.STATISTICS_OIS_DATA_MODE, on) }.get(CaptureResult.STATISTICS_OIS_SAMPLES)
+            put("samplesPerFrame", samples?.size)
+        }
+    }
+
+    /** Turns on every mode the camera lists. The metadata shows that a mode is on, not how well it works. */
+    private fun JsonObjectBuilder.tryStabilization(open: OpenCamera, camera: CameraReport): Map<String, Pair<Outcome, String>> =
+        STABILIZATION_MODES.filterKeys { it in camera.details?.videoStabilizationModes.orEmpty() }.mapValues { (name, mode) ->
+            lateinit var result: Pair<Outcome, String>
+            putJsonObject(name) {
+                result = judge {
+                    val request = open.request(CameraDevice.TEMPLATE_RECORD) { set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, mode) }
+                    val got = open.repeatRequest(request, skip = 15, count = 1).last().get(CaptureResult.CONTROL_VIDEO_STABILIZATION_MODE)
+                    if (got == mode) Outcome.PASS to "on" else Outcome.FAIL to "the result has mode $got"
+                }
+            }
+            result
+        }
+
+    /**
+     * Records at one size after the other, the largest first, until one passes. PRD 5.1 does not ask for a size.
+     * AV1 cannot pass. It shows whether the camera gives HLG if the phone has no 10-bit HEVC encoder.
+     */
+    private fun JsonObjectBuilder.recordHlg(camera: CameraReport, route: Route): Pair<Outcome, String> {
+        if ("HLG10" !in camera.details?.dynamicRangeProfiles.orEmpty()) throw RefusedException("no HLG10 profile")
+        val sizes = camera.sizes("PRIVATE").videoSizes()
+        for (codec in TenBitCodec.entries) {
+            val results = sizes.mapNotNull { size ->
+                val encoder = codec.findEncoder(size, CodecCapabilities.COLOR_FormatSurface, fps = 30.0) ?: return@mapNotNull null
+                lateinit var result: Pair<Outcome, String>
+                putJsonObject("$codec ${size.text}") { result = judge { recordHlg(camera, route, codec, encoder, size) } }
+                if (result.first == Outcome.PASS) return result
+                result
+            }
+            if (results.isNotEmpty()) return results.best()
+        }
+        throw RefusedException("no 10-bit encoder for a 16:9 size at 30 fps")
+    }
+
+    private fun JsonObjectBuilder.recordHlg(
+        camera: CameraReport,
+        route: Route,
+        codec: TenBitCodec,
+        encoder: MediaCodecInfo,
+        size: StreamSize,
+    ): Pair<Outcome, String> {
+        val file = File.createTempFile("hlg", null, context.cacheDir)
+        try {
+            val timing = HlgRecorder(codec, encoder, size, file).use { recorder ->
+                rig.open(route) { recordTo(recorder, this, camera) }.also { recorder.finish() }
+            }
+            val format = readFormat(file)
+            val profile = format.intOrNull(MediaFormat.KEY_PROFILE)
+            val transfer = format.intOrNull(MediaFormat.KEY_COLOR_TRANSFER)
+            put("encoder", encoder.name)
+            putJsonObject("video") { put(timing) }
+            put("fileProfile", profile)
+            put("fileColorTransfer", transfer)
+            return hlgVerdict(
+                codec,
+                size.text,
+                timing,
+                VIDEO_SECONDS,
+                isHlg = transfer?.let { it == MediaFormat.COLOR_TRANSFER_HLG },
+                isTenBit = profile?.let { it == codec.profile },
+            )
+        } finally {
+            file.delete()
+        }
+    }
+
+    private fun JsonObjectBuilder.recordTo(recorder: HlgRecorder, open: OpenCamera, camera: CameraReport): FrameTiming = with(open) {
+        val steady30 = camera.details?.targetFpsRanges.orEmpty().any { it.min == 30 && it.max == 30 }
+        configure(hlgOutput(recorder.surface))
+        repeatRequest(
+            request(CameraDevice.TEMPLATE_RECORD) { if (steady30) set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(30, 30)) },
+            skip = 30,
+            count = 1,
+        )
+        recorder.timestampsNs.clear()
+        Thread.sleep(VIDEO_SECONDS * 1000L)
+        val timing = frameTiming(recorder.timestampsNs.toList())
+        putJsonObject("stabilization") { tryStabilization(open, camera) }
+        stop()
+        timing
+    }
+
     /** Uses the first main camera and route that the phone does not refuse. */
     private fun rawRing(): Verdict {
         val withRaw = cameras.filter { it.sizes("RAW_SENSOR").isNotEmpty() }
@@ -585,8 +761,11 @@ class StreamTests(
         }
     }
 
-    /** Runs [measureLens] on every camera. The lens with the worst outcome decides the outcome of the test. */
-    private fun perRearLens(measureLens: JsonObjectBuilder.(CameraReport, Route) -> Pair<Outcome, String>): Verdict {
+    /** Runs [measureLens] on every camera. The worst outcome of the [deciding] lenses is the outcome of the test. */
+    private fun perRearLens(
+        deciding: Set<Lens> = Lens.entries.toSet(),
+        measureLens: JsonObjectBuilder.(CameraReport, Route) -> Pair<Outcome, String>,
+    ): Verdict {
         val results = mutableListOf<Pair<Lens, Pair<Outcome, String>>>()
         val data = buildJsonArray {
             for (camera in cameras) {
@@ -602,7 +781,7 @@ class StreamTests(
         val lenses = bestPerLens(results).toSortedMap()
         val reasons = lenses.map { (lens, result) -> "$lens: ${result.second}." } +
             (Lens.entries - lenses.keys).map { "$it: not in the phone's camera list." }
-        return Verdict(lenses.values.maxOfOrNull { it.first } ?: Outcome.FAIL, reasons.joinToString(" "), data)
+        return Verdict(lenses.filterKeys { it in deciding }.values.maxOfOrNull { it.first } ?: Outcome.FAIL, reasons.joinToString(" "), data)
     }
 
     private fun allLensesVerdict(working: Set<Lens>, data: JsonArray): Verdict {
@@ -641,17 +820,31 @@ class StreamTests(
             put("facing", camera.details?.facing)
             put("lens", camera.lens?.name)
             route?.let { put("route", if (it.physicalId == null) "open ${it.openId}" else "physical stream of ${it.openId}") }
-            try {
-                block()
-            } catch (e: RefusedException) {
-                put("refused", e.message)
-                failure = Outcome.FAIL to e.message.orEmpty()
-            } catch (e: Exception) {
-                put("error", e.toString())
-                failure = Outcome.ERROR to "the test broke, see the error in the data"
-            }
+            failure = attempt(block)
         }
         return failure
+    }
+
+    /** Runs [block]. If it fails, this object says why, and the failure is returned. */
+    private fun JsonObjectBuilder.attempt(block: JsonObjectBuilder.() -> Unit): Pair<Outcome, String>? =
+        try {
+            block()
+            null
+        } catch (e: RefusedException) {
+            put("refused", e.message)
+            Outcome.FAIL to e.message.orEmpty()
+        } catch (e: Exception) {
+            put("error", e.toString())
+            Outcome.ERROR to "the test broke, see the error in the data"
+        }
+
+    /** Like [attempt], for a part of a test that has an outcome of its own. */
+    private fun JsonObjectBuilder.judge(block: JsonObjectBuilder.() -> Pair<Outcome, String>): Pair<Outcome, String> {
+        lateinit var result: Pair<Outcome, String>
+        val outcome = attempt { result = block() } ?: result
+        put("outcome", outcome.first.name)
+        put("reason", outcome.second)
+        return outcome
     }
 
     /** Fixes exposure, white balance and focus. Shorter exposure and higher ISO bring out the noise. */
@@ -705,7 +898,16 @@ class StreamTests(
         const val FULL_RING_SECONDS = 300
         const val FRAMES_PER_SHOT = 8
         const val SHORT_EXPOSURE_NS = 16_000_000L
+        const val VIDEO_SECONDS = 5
         val USABLE_BRIGHTNESS = 30.0..225.0
+        val OIS_MODES = mapOf(
+            "OFF" to CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF,
+            "ON" to CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON,
+        )
+        val STABILIZATION_MODES = mapOf(
+            "ON" to CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON,
+            "PREVIEW_STABILIZATION" to CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION,
+        )
     }
 }
 
