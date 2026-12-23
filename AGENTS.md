@@ -33,7 +33,7 @@ The PRD is about 2,000 lines. Do not read it whole for one task. List the sectio
 
 - Kotlin and Compose (app, camera layer), Rust (`core/`), Halide and Vulkan compute (`kernels/`), LiteRT (`ml/`).
 - Camera2 API only. No hidden APIs, no reflection into vendor code.
-- The target folder layout is in PRD 6.2. `app/`, `camera/`, `core/`, `kernels/` and `tools/camera-probe/` have code today. The other folders hold a README that names the requirement that fills them.
+- The target folder layout is in PRD 6.2. `app/`, `camera/`, `core/`, `kernels/`, `schemas/` and `tools/camera-probe/` have content today. The other folders hold a README that names the requirement that fills them.
 
 ## Commands
 
@@ -49,6 +49,7 @@ These work today:
 ./gradlew :tools:camera-probe:connectedDebugAndroidTest  # Vulkan import test on an attached device or emulator
 ./tools/camera-probe/run.sh [output folder]              # tests the cameras of an attached phone (CAL-001), about ten minutes
 cargo test --workspace                                   # Rust tests on the desktop
+UPDATE_SCHEMAS=1 cargo test -p camphore-profile          # writes schemas/profile.schema.json after a change to the types
 cargo clippy --workspace --all-targets -- -D warnings    # Rust lint
 cargo fmt --check                                        # Rust format
 ./scripts/check-16kb.sh                                  # builds both APKs, checks 16 KB alignment (TEST-004), runs in CI

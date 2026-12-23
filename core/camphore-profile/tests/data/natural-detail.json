@@ -1,0 +1,22 @@
+{
+  "schema": "camphore.profile/1",
+  "id": "natural-detail",
+  "name": "Natural Detail",
+  "author": "Example Author",
+  "description": "Lower sharpening, fine grain kept, warm neutral rendering.",
+  "license": "CC-BY-4.0",
+  "targetDevices": ["oneplus-13"],
+  "requires": { "appMin": "1.0.0" },
+  "scope": "full",
+  "modes": {
+    "photo": {
+      "pipeline": {
+        "denoise": { "enabled": true, "params": { "lumaStrength": 0.25, "chromaStrength": 0.7, "grainRetention": 0.6 } },
+        "detail":  { "enabled": true, "params": { "restoration": 0.5, "texture": 0.3, "haloLimit": 0.2 } },
+        "tone":    { "enabled": true, "params": { "shadowLift": 0.35, "highlightRolloff": 0.6 } }
+      },
+      "look": { "ref": "natural", "intensity": 0.9 }
+    }
+  },
+  "files": { "README.md": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" }
+}

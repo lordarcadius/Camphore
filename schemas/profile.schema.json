@@ -1,0 +1,242 @@
+{
+  "$defs": {
+    "Look": {
+      "additionalProperties": false,
+      "properties": {
+        "intensity": {
+          "description": "Blend from 0 (off) to 1 (full).",
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ref": {
+          "description": "ID of the look. Without it, the look of the layer below stays.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Mode": {
+      "additionalProperties": false,
+      "properties": {
+        "look": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Look"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pipeline": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Stage"
+          },
+          "description": "Pipeline stages by name.",
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Modes": {
+      "additionalProperties": false,
+      "description": "Settings for each camera mode. A mode that is not set keeps the settings of the layer below.",
+      "properties": {
+        "night": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "photo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "portrait": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selfie": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "video": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Requires": {
+      "additionalProperties": false,
+      "properties": {
+        "appMin": {
+          "description": "Lowest Camphore version that can use this profile, such as 1.0.0.",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Scope": {
+      "enum": [
+        "full"
+      ],
+      "type": "string"
+    },
+    "Stage": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "params": {
+          "additionalProperties": true,
+          "description": "Parameters of the stage. This schema does not check them.",
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A Camphore tuning profile: taste, never device calibration.",
+  "properties": {
+    "author": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "files": {
+      "additionalProperties": {
+        "pattern": "^sha256:[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "description": "SHA-256 hash of each other file in the profile, by path.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "id": {
+      "description": "Lowercase letters, digits and single hyphens.",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "license": {
+      "description": "License for sharing this profile, such as CC-BY-4.0.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "modes": {
+      "$ref": "#/$defs/Modes"
+    },
+    "name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "requires": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Requires"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schema": {
+      "const": "camphore.profile/1",
+      "description": "Format and version of this file.",
+      "type": "string"
+    },
+    "scope": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Scope"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "targetDevices": {
+      "description": "IDs of the device packs this profile was made for. Other devices show a warning.",
+      "items": {
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "modes"
+  ],
+  "title": "Profile",
+  "type": "object"
+}
