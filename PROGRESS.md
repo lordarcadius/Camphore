@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | SEC-005, part 2: Gradle checks the checksum of every library and plugin |
+| Last finished | SEC-005: lockfiles, checksums, `cargo-deny` and an SBOM |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
@@ -18,11 +18,10 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **SEC-005:** a Gradle lockfile and an SBOM in CI.
-4. **CAL-003:** `camphore-cli profile validate`.
-5. **DEV-003:** match a phone to its device pack, and the generic pack.
-6. **TUNE-003:** layered resolution of parameters (PRD 17.1).
-7. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
+3. **CAL-003:** `camphore-cli profile validate`.
+4. **DEV-003:** match a phone to its device pack, and the generic pack.
+5. **TUNE-003:** layered resolution of parameters (PRD 17.1).
+6. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
 
 ## How to update this file
 
@@ -173,7 +172,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | PRO-010 | P0 | EXIF and XMP metadata with profile and device-pack IDs, and a privacy setting | E1.8 Security, Play and metadata |
 | done | SEC-001 | P0 | No `INTERNET` permission in v1.0, enforced by a CI check on the merged manifest | E1.8 Security, Play and metadata |
 | todo | SEC-002 | P0 | Minimal permissions, requested at first use | E1.8 Security, Play and metadata |
-| part | SEC-005 | P0 | Lockfiles, dependency verification, `cargo-deny` and SBOM in CI. Done: `Cargo.lock`, `cargo-deny` and Gradle dependency verification. Left: a Gradle lockfile and the SBOM. | E1.8 Security, Play and metadata |
+| done | SEC-005 | P0 | Lockfiles, dependency verification, `cargo-deny` and SBOM in CI | E1.8 Security, Play and metadata |
 | todo | PLAY-003 | P0 | Foreground service type decision and declaration | E1.8 Security, Play and metadata |
 | todo | OSS-003 | P0 | CODEOWNERS and review rules | E1.8 Security, Play and metadata |
 | todo | OSS-004 | P0 | Initial documentation set (architecture, building, testing) | E1.8 Security, Play and metadata |
@@ -496,6 +495,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | SEC-005, part 3: `app/gradle.lockfile` lists the libraries that ship in the app. A CI job makes an SBOM (CycloneDX) from it and from `Cargo.lock` with `syft`, and keeps it as the artifact `sbom` of the run. The SBOM also names crates that only tools and tests use. |
 | 2026-12-24 | SEC-005, part 2: `gradle/verification-metadata.xml` holds the checksum of every Gradle library and plugin, and a file with another checksum stops the build. After a version change, run `scripts/update-dependency-checksums.sh`. Tried from an empty Gradle cache on Linux, and with the device tests on an emulator. Not tried: a sync in Android Studio, macOS and Windows. |
 | 2026-12-24 | TEST-005 and SEC-005, Rust part: `deny.toml` lists the allowed licenses. CI runs `cargo-deny` with it and fails on another license, a known vulnerability, a withdrawn version or a crate that is not from crates.io. |
 | 2026-12-24 | SEC-001: `scripts/check-permissions.sh` reads the manifest inside the APKs of the app and the probe and fails if one asks for `INTERNET`, also when a library adds it. CI runs it. |

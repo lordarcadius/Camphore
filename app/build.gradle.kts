@@ -103,6 +103,11 @@ androidComponents {
     }
 }
 
+// app/gradle.lockfile lists the libraries that ship. The SBOM is made from it.
+configurations.configureEach {
+    if (name == "releaseRuntimeClasspath") resolutionStrategy.activateDependencyLocking()
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

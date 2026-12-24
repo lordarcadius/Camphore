@@ -5,7 +5,8 @@ its own license. Update this file in the same change that adds, removes or
 relicenses a dependency or a model.
 
 Exact versions are in gradle/libs.versions.toml, Cargo.lock,
-kernels/requirements.txt and scripts/lint-kotlin.sh. For the full list of Gradle and Rust packages, run:
+kernels/requirements.txt, scripts/lint-kotlin.sh and
+.github/workflows/ci.yml. For the full list of Gradle and Rust packages, run:
   ./gradlew :app:dependencies --configuration releaseRuntimeClasspath
   cargo tree -e normal --target aarch64-linux-android
 
@@ -128,6 +129,7 @@ Ninja                                 Apache-2.0
 ktlint                                MIT
 detekt                                Apache-2.0
 cargo-deny                            MIT OR Apache-2.0
+syft                                  Apache-2.0
 unicode-ident                         (MIT OR Apache-2.0) AND Unicode-3.0
 Rust crates of camphore-profile and camphore-devicepack, which the app does
 not use yet:
