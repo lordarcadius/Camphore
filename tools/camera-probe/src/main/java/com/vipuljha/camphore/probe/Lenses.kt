@@ -50,12 +50,11 @@ fun CapabilityReport.routesTo(id: String): List<Route> {
  * True if the metadata shows that the frames come from the camera this route asks for.
  * A physical stream without metadata of its own proves nothing, because the frames can come from another lens.
  */
-fun isLensConfirmed(route: Route, focalLength: Float?, focalLengthsOfCamera: List<Float?>): Boolean =
-    if (focalLength == null) {
-        route.physicalId == null
-    } else {
-        focalLengthsOfCamera.any { it != null && abs(it - focalLength) < 0.05f }
-    }
+fun isLensConfirmed(route: Route, focalLength: Float?, focalLengthsOfCamera: List<Float?>): Boolean = if (focalLength == null) {
+    route.physicalId == null
+} else {
+    focalLengthsOfCamera.any { it != null && abs(it - focalLength) < 0.05f }
+}
 
 val StreamSize.pixels: Long get() = width.toLong() * height
 
@@ -63,8 +62,7 @@ fun List<StreamFormat>?.sizesOf(format: String): List<StreamSize> =
     orEmpty().filter { it.format == format }.flatMap { it.sizes + it.highResolutionSizes.orEmpty() }
 
 /** The largest size of at most 1920 x 1080. */
-fun List<StreamSize>.previewSize(): StreamSize? =
-    filter { it.width <= 1920 && it.height <= 1080 }.maxByOrNull { it.pixels }
+fun List<StreamSize>.previewSize(): StreamSize? = filter { it.width <= 1920 && it.height <= 1080 }.maxByOrNull { it.pixels }
 
 fun List<StreamSize>.analysisSize(): StreamSize? = minByOrNull { abs(it.width - 640) }
 
@@ -88,9 +86,12 @@ fun zoomVerdict(min: Float, max: Float, lensesSeen: Set<Lens>, focalLengthsSeen:
     val range = "The range is $min to $max"
     return when {
         min > 0.7f || max < 6f -> Outcome.FAIL to "$range. It has to cover 0.7 to 6."
+
         lensesSeen.containsAll(Lens.entries) || focalLengthsSeen.size >= Lens.entries.size ->
             Outcome.PASS to "$range, and the zoom reaches three lenses."
-        else -> Outcome.INCONCLUSIVE to "$range, but the sweep did not show three lenses. " +
-            "Seen: $lensesSeen, focal lengths $focalLengthsSeen. A close or dark scene can cause this."
+
+        else ->
+            Outcome.INCONCLUSIVE to "$range, but the sweep did not show three lenses. " +
+                "Seen: $lensesSeen, focal lengths $focalLengthsSeen. A close or dark scene can cause this."
     }
 }

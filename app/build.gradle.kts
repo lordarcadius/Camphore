@@ -1,5 +1,5 @@
-import javax.inject.Inject
 import org.gradle.process.ExecOperations
+import javax.inject.Inject
 
 plugins {
     alias(libs.plugins.android.application)
@@ -88,7 +88,11 @@ androidComponents {
     onVariants { variant ->
         val cargoBuild = tasks.register<CargoNdkTask>("cargoBuild${variant.name.replaceFirstChar(Char::uppercase)}") {
             val root = rootProject.layout.projectDirectory
-            sources.from(root.files(".cargo/config.toml", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"), root.dir("core"), root.dir("kernels"))
+            sources.from(
+                root.files(".cargo/config.toml", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"),
+                root.dir("core"),
+                root.dir("kernels"),
+            )
             release = variant.buildType != "debug"
             platform = variant.minSdk.apiLevel
             workspaceDir = root

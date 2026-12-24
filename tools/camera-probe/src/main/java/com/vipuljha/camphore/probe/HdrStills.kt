@@ -121,10 +121,12 @@ private fun Image.drawRamp() {
     planes.forEachIndexed { i, plane ->
         val buffer = plane.buffer.order(ByteOrder.LITTLE_ENDIAN)
         val scale = if (i == 0) 1 else 2
-        for (y in 0 until height / scale) for (x in 0 until width / scale) {
-            val gray = BLACK_LEVEL + rampStep(x, y < height / 2) * (WHITE_LEVEL - BLACK_LEVEL) / RAMP_STEPS
-            val value = if (i == 0) gray else NEUTRAL_CHROMA
-            buffer.putShort(y * plane.rowStride + x * plane.pixelStride, (value shl 6).toShort())
+        for (y in 0 until height / scale) {
+            for (x in 0 until width / scale) {
+                val gray = BLACK_LEVEL + rampStep(x, y < height / 2) * (WHITE_LEVEL - BLACK_LEVEL) / RAMP_STEPS
+                val value = if (i == 0) gray else NEUTRAL_CHROMA
+                buffer.putShort(y * plane.rowStride + x * plane.pixelStride, (value shl 6).toShort())
+            }
         }
     }
 }

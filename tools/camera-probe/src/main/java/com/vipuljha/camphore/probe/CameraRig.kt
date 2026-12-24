@@ -106,11 +106,7 @@ class CameraServiceException(message: String) : Exception(message)
 class RefusedException(message: String) : Exception(message)
 
 /** An open camera. Streams and requests use the physical camera of [route] if it has one. */
-class OpenCamera(
-    private val device: CameraDevice,
-    private val route: Route,
-    private val handler: Handler,
-) {
+class OpenCamera(private val device: CameraDevice, private val route: Route, private val handler: Handler) {
     val failedFrames = AtomicInteger()
     val lostBuffers = AtomicInteger()
 
@@ -140,14 +136,13 @@ class OpenCamera(
     }
 
     /** What the phone answers for these streams, or `null` if it cannot say. */
-    fun supports(vararg streams: Output): Boolean? =
-        try {
-            device.isSessionConfigurationSupported(configurationOf(streams.toList(), CompletableFuture()))
-        } catch (_: UnsupportedOperationException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            false
-        }
+    fun supports(vararg streams: Output): Boolean? = try {
+        device.isSessionConfigurationSupported(configurationOf(streams.toList(), CompletableFuture()))
+    } catch (_: UnsupportedOperationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        false
+    }
 
     /** Starts a session with [streams] in place of the current one. Returns how long that took in milliseconds. */
     fun configure(vararg streams: Output): Double {
@@ -163,13 +158,11 @@ class OpenCamera(
         return (System.nanoTime() - start) / 1e6
     }
 
-    fun request(
-        template: Int = CameraDevice.TEMPLATE_PREVIEW,
-        configure: CaptureRequest.Builder.() -> Unit = {},
-    ): CaptureRequest = device.createCaptureRequest(template).apply {
-        current.forEach { addTarget(it.surface) }
-        configure()
-    }.build()
+    fun request(template: Int = CameraDevice.TEMPLATE_PREVIEW, configure: CaptureRequest.Builder.() -> Unit = {}): CaptureRequest =
+        device.createCaptureRequest(template).apply {
+            current.forEach { addTarget(it.surface) }
+            configure()
+        }.build()
 
     /** Repeats [request], drops the first [skip] results and returns the next [count]. The request keeps running. */
     fun repeatRequest(request: CaptureRequest, skip: Int, count: Int): List<TotalCaptureResult> {
@@ -194,8 +187,7 @@ class OpenCamera(
     }
 
     /** The metadata of the lens this route asks for. `null` if the phone gives none for that physical camera. */
-    fun TotalCaptureResult.ofLens(): CaptureResult? =
-        if (route.physicalId == null) this else physicalCameraTotalResults[route.physicalId]
+    fun TotalCaptureResult.ofLens(): CaptureResult? = if (route.physicalId == null) this else physicalCameraTotalResults[route.physicalId]
 
     /** Closes the streams on the thread that receives the images, so no image is in use at that moment. */
     fun releaseStreams() {
@@ -207,41 +199,32 @@ class OpenCamera(
         released.await("Releasing the streams")
     }
 
-    private fun configurationOf(streams: List<Output>, configured: CompletableFuture<CameraCaptureSession>) =
-        SessionConfiguration(
-            SessionConfiguration.SESSION_REGULAR,
-            streams.map { it.newOutput() },
-            executor,
-            object : CameraCaptureSession.StateCallback() {
-                override fun onConfigured(session: CameraCaptureSession) {
-                    configured.complete(session)
-                }
+    private fun configurationOf(streams: List<Output>, configured: CompletableFuture<CameraCaptureSession>) = SessionConfiguration(
+        SessionConfiguration.SESSION_REGULAR,
+        streams.map { it.newOutput() },
+        executor,
+        object : CameraCaptureSession.StateCallback() {
+            override fun onConfigured(session: CameraCaptureSession) {
+                configured.complete(session)
+            }
 
-                override fun onConfigureFailed(session: CameraCaptureSession) {
-                    configured.completeExceptionally(RefusedException("The phone refused this session"))
-                }
-            },
-        )
+            override fun onConfigureFailed(session: CameraCaptureSession) {
+                configured.completeExceptionally(RefusedException("The phone refused this session"))
+            }
+        },
+    )
 
     private fun callback(onFailure: () -> Unit = {}, onResult: (TotalCaptureResult) -> Unit) =
         object : CameraCaptureSession.CaptureCallback() {
-            override fun onCaptureCompleted(
-                session: CameraCaptureSession,
-                request: CaptureRequest,
-                result: TotalCaptureResult,
-            ) = onResult(result)
+            override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) =
+                onResult(result)
 
             override fun onCaptureFailed(session: CameraCaptureSession, request: CaptureRequest, failure: CaptureFailure) {
                 failedFrames.incrementAndGet()
                 onFailure()
             }
 
-            override fun onCaptureBufferLost(
-                session: CameraCaptureSession,
-                request: CaptureRequest,
-                target: Surface,
-                frameNumber: Long,
-            ) {
+            override fun onCaptureBufferLost(session: CameraCaptureSession, request: CaptureRequest, target: Surface, frameNumber: Long) {
                 lostBuffers.incrementAndGet()
             }
         }
@@ -307,10 +290,9 @@ class Stream(
 
 private const val TIMEOUT_SECONDS = 10L
 
-fun <T> CompletableFuture<T>.await(what: String): T =
-    try {
-        orTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).get()
-    } catch (e: ExecutionException) {
-        if (e.cause is TimeoutException) error("$what took more than $TIMEOUT_SECONDS seconds")
-        throw e.cause ?: e
-    }
+fun <T> CompletableFuture<T>.await(what: String): T = try {
+    orTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).get()
+} catch (e: ExecutionException) {
+    if (e.cause is TimeoutException) error("$what took more than $TIMEOUT_SECONDS seconds")
+    throw e.cause ?: e
+}

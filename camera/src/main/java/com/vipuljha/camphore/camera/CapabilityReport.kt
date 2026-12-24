@@ -47,12 +47,7 @@ data class DeviceInfo(
 
 /** [listed] is false for a physical camera that is reachable only through its logical camera. */
 @Serializable
-data class CameraReport(
-    val id: String,
-    val listed: Boolean,
-    val error: String?,
-    val details: CameraDetails?,
-)
+data class CameraReport(val id: String, val listed: Boolean, val error: String?, val details: CameraDetails?)
 
 @Serializable
 data class CameraDetails(
@@ -100,28 +95,15 @@ data class SensorInfo(
 )
 
 @Serializable
-data class SensorArrays(
-    val pixelArray: Dimensions?,
-    val activeArray: Area?,
-    val preCorrectionActiveArray: Area?,
-)
+data class SensorArrays(val pixelArray: Dimensions?, val activeArray: Area?, val preCorrectionActiveArray: Area?)
 
 /** [highResolutionSizes] are slower than 20 fps. The device reports them only if it supports burst capture. */
 @Serializable
-data class StreamFormat(
-    val format: String,
-    val sizes: List<StreamSize>,
-    val highResolutionSizes: List<StreamSize>?,
-)
+data class StreamFormat(val format: String, val sizes: List<StreamSize>, val highResolutionSizes: List<StreamSize>?)
 
 /** A duration of 0 means the device does not report it. */
 @Serializable
-data class StreamSize(
-    val width: Int,
-    val height: Int,
-    val minFrameDurationNs: Long,
-    val stallDurationNs: Long,
-)
+data class StreamSize(val width: Int, val height: Int, val minFrameDurationNs: Long, val stallDurationNs: Long)
 
 /** Names only. Values of vendor keys can hold data of one single phone. */
 @Serializable

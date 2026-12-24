@@ -24,14 +24,6 @@ import com.vipuljha.camphore.camera.CameraReport
 import com.vipuljha.camphore.camera.CapabilityReport
 import com.vipuljha.camphore.camera.StreamSize
 import com.vipuljha.camphore.camera.readCamera
-import java.io.File
-import java.util.Locale
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.math.abs
-import kotlin.math.min
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonArrayBuilder
@@ -43,6 +35,14 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
+import kotlin.math.min
 
 /**
  * The tests for assumptions A1 to A11 and A13 (PRD 5.1) and the session checks (PRD 7.1).
@@ -101,9 +101,13 @@ class StreamTests(
         val unconfirmed = mutableSetOf<Lens>()
         val outsideTheList = mutableListOf<String>()
         val data = buildJsonArray {
-            for (camera in cameras) for (route in report.routesTo(camera.id)) measure(camera, route) {
-                val isThisLens = putFrames(camera, route)
-                camera.lens?.let { (if (isThisLens) confirmed else unconfirmed) += it }
+            for (camera in cameras) {
+                for (route in report.routesTo(camera.id)) {
+                    measure(camera, route) {
+                        val isThisLens = putFrames(camera, route)
+                        camera.lens?.let { (if (isThisLens) confirmed else unconfirmed) += it }
+                    }
+                }
             }
             for (camera in camerasOutsideTheList()) {
                 val route = Route(camera.id, null)
@@ -153,29 +157,35 @@ class StreamTests(
     private fun zoomRange(): Verdict {
         val verdicts = mutableListOf<Pair<Outcome, String>>()
         val data = buildJsonArray {
-            for (camera in cameras.filter { it.listed }) measure(camera, Route(camera.id, null)) {
-                val range = camera.details?.zoomRatioRange
-                val min = range?.min ?: throw RefusedException("No zoom ratio range")
-                val max = range.max ?: throw RefusedException("No zoom ratio range")
-                val lenses = mutableSetOf<Lens>()
-                val focalLengths = mutableSetOf<Float>()
-                rig.open(Route(camera.id, null)) {
-                    configure(stream(ImageFormat.YUV_420_888, checkNotNull(camera.sizes("YUV_420_888").previewSize())))
-                    putJsonArray("steps") {
-                        for (ratio in zoomSteps(min, max)) addJsonObject {
-                            val result = repeatRequest(request { set(CaptureRequest.CONTROL_ZOOM_RATIO, ratio) }, skip = 30, count = 1).last()
-                            val activeId = result.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID)
-                            val focalLength = result.get(CaptureResult.LENS_FOCAL_LENGTH)
-                            put("asked", ratio)
-                            put("got", result.get(CaptureResult.CONTROL_ZOOM_RATIO))
-                            put("activePhysicalId", activeId)
-                            put("focalLengthMm", focalLength)
-                            cameras.find { it.id == activeId }?.lens?.let(lenses::add)
-                            focalLength?.let(focalLengths::add)
+            for (camera in cameras.filter { it.listed }) {
+                measure(camera, Route(camera.id, null)) {
+                    val range = camera.details?.zoomRatioRange
+                    val min = range?.min ?: throw RefusedException("No zoom ratio range")
+                    val max = range.max ?: throw RefusedException("No zoom ratio range")
+                    val lenses = mutableSetOf<Lens>()
+                    val focalLengths = mutableSetOf<Float>()
+                    rig.open(Route(camera.id, null)) {
+                        configure(stream(ImageFormat.YUV_420_888, checkNotNull(camera.sizes("YUV_420_888").previewSize())))
+                        putJsonArray("steps") {
+                            for (ratio in zoomSteps(min, max)) {
+                                addJsonObject {
+                                    val result =
+                                        repeatRequest(request { set(CaptureRequest.CONTROL_ZOOM_RATIO, ratio) }, skip = 30, count = 1)
+                                            .last()
+                                    val activeId = result.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID)
+                                    val focalLength = result.get(CaptureResult.LENS_FOCAL_LENGTH)
+                                    put("asked", ratio)
+                                    put("got", result.get(CaptureResult.CONTROL_ZOOM_RATIO))
+                                    put("activePhysicalId", activeId)
+                                    put("focalLengthMm", focalLength)
+                                    cameras.find { it.id == activeId }?.lens?.let(lenses::add)
+                                    focalLength?.let(focalLengths::add)
+                                }
+                            }
                         }
                     }
+                    if (camera.isRear) verdicts += zoomVerdict(min, max, lenses, focalLengths)
                 }
-                if (camera.isRear) verdicts += zoomVerdict(min, max, lenses, focalLengths)
             }
         }
         val best = verdicts.minByOrNull { it.first }
@@ -187,33 +197,37 @@ class StreamTests(
         val data = buildJsonArray {
             for (logical in cameras.filter { it.listed }) {
                 val physical = cameras.filter { it.id in logical.details?.physicalIds.orEmpty() }
-                for ((i, first) in physical.withIndex()) for (second in physical.drop(i + 1)) {
-                    measure(logical, Route(logical.id, null)) {
-                        put("first", first.id)
-                        put("second", second.id)
-                        put("syncType", logical.details?.sensorSyncType)
-                        rig.open(Route(logical.id, null)) {
-                            val streams = listOf(first, second).map {
-                                val size = it.sizes("YUV_420_888").previewSize() ?: throw RefusedException("No YUV size")
-                                stream(ImageFormat.YUV_420_888, size, physicalId = it.id)
-                            }.toTypedArray()
-                            put("supported", supports(*streams))
-                            configure(*streams)
-                            val offsets = repeatRequest(request(), skip = 15, count = 60).mapNotNull { result ->
-                                val times = listOf(first, second).map {
-                                    result.physicalCameraTotalResults[it.id]?.get(CaptureResult.SENSOR_TIMESTAMP)
+                for ((i, first) in physical.withIndex()) {
+                    for (second in physical.drop(i + 1)) {
+                        measure(logical, Route(logical.id, null)) {
+                            put("first", first.id)
+                            put("second", second.id)
+                            put("syncType", logical.details?.sensorSyncType)
+                            rig.open(Route(logical.id, null)) {
+                                val streams = listOf(first, second).map {
+                                    val size = it.sizes("YUV_420_888").previewSize() ?: throw RefusedException("No YUV size")
+                                    stream(ImageFormat.YUV_420_888, size, physicalId = it.id)
+                                }.toTypedArray()
+                                put("supported", supports(*streams))
+                                configure(*streams)
+                                val offsets = repeatRequest(request(), skip = 15, count = 60).mapNotNull { result ->
+                                    val times = listOf(first, second).map {
+                                        result.physicalCameraTotalResults[it.id]?.get(CaptureResult.SENSOR_TIMESTAMP)
+                                    }
+                                    val a = times[0]
+                                    val b = times[1]
+                                    if (a == null || b == null) null else abs(a - b) / 1e6
                                 }
-                                val a = times[0]
-                                val b = times[1]
-                                if (a == null || b == null) null else abs(a - b) / 1e6
-                            }
-                            val frames = streams.map { it.timestamps.size }
-                            put("firstFrames", frames[0])
-                            put("secondFrames", frames[1])
-                            put("resultsWithBothTimestamps", offsets.size)
-                            put("medianOffsetMs", offsets.takeIf { it.isNotEmpty() }?.median())
-                            if (logical.isRear && frames.all { it >= 30 } && offsets.isNotEmpty() && offsets.median() <= MAX_OFFSET_MS) {
-                                working += "${first.id} (${first.lens}) and ${second.id} (${second.lens})"
+                                val frames = streams.map { it.timestamps.size }
+                                put("firstFrames", frames[0])
+                                put("secondFrames", frames[1])
+                                put("resultsWithBothTimestamps", offsets.size)
+                                put("medianOffsetMs", offsets.takeIf { it.isNotEmpty() }?.median())
+                                if (logical.isRear && frames.all { it >= 30 } && offsets.isNotEmpty() &&
+                                    offsets.median() <= MAX_OFFSET_MS
+                                ) {
+                                    working += "${first.id} (${first.lens}) and ${second.id} (${second.lens})"
+                                }
                             }
                         }
                     }
@@ -231,12 +245,14 @@ class StreamTests(
     private fun rawOffered(): Verdict {
         val working = mutableSetOf<Lens>()
         val data = buildJsonArray {
-            for (camera in cameras) measure(camera, route = null) {
-                val capability = "RAW" in camera.details?.capabilities.orEmpty()
-                val sizes = camera.sizes("RAW_SENSOR")
-                put("rawCapability", capability)
-                putJsonArray("sizes") { sizes.forEach { add(JsonPrimitive("${it.width}x${it.height}")) } }
-                if (capability && sizes.isNotEmpty()) camera.lens?.let(working::add)
+            for (camera in cameras) {
+                measure(camera, route = null) {
+                    val capability = "RAW" in camera.details?.capabilities.orEmpty()
+                    val sizes = camera.sizes("RAW_SENSOR")
+                    put("rawCapability", capability)
+                    putJsonArray("sizes") { sizes.forEach { add(JsonPrimitive("${it.width}x${it.height}")) } }
+                    if (capability && sizes.isNotEmpty()) camera.lens?.let(working::add)
+                }
             }
         }
         return allLensesVerdict(working, data)
@@ -246,42 +262,46 @@ class StreamTests(
         val working = mutableMapOf<Lens, String>()
         var largest = 0L
         val data = buildJsonArray {
-            for (camera in cameras) measureAnyRoute(camera) { route ->
-                val maximum = camera.details?.maximumResolutionStreams.sizesOf("RAW_SENSOR").maxByOrNull { it.pixels }
-                val normal = camera.sizes("RAW_SENSOR").maxByOrNull { it.pixels }
-                val size = listOfNotNull(maximum, normal).maxByOrNull { it.pixels } ?: throw RefusedException("No RAW size")
-                val maximumMode = size == maximum
-                if (camera.lens != null) largest = maxOf(largest, size.pixels)
-                put("size", "${size.width}x${size.height}")
-                put("maximumResolutionMode", maximumMode)
-                put("remosaicCapability", "REMOSAIC_REPROCESSING" in camera.details?.capabilities.orEmpty())
-                rig.open(route) {
-                    val preview = stream(ImageFormat.PRIVATE, checkNotNull(camera.sizes("PRIVATE").previewSize()))
-                    put("previewSessionMs", configure(preview))
-                    repeatRequest(request(), skip = 30, count = 1)
+            for (camera in cameras) {
+                measureAnyRoute(camera) { route ->
+                    val maximum = camera.details?.maximumResolutionStreams.sizesOf("RAW_SENSOR").maxByOrNull { it.pixels }
+                    val normal = camera.sizes("RAW_SENSOR").maxByOrNull { it.pixels }
+                    val size = listOfNotNull(maximum, normal).maxByOrNull { it.pixels } ?: throw RefusedException("No RAW size")
+                    val maximumMode = size == maximum
+                    if (camera.lens != null) largest = maxOf(largest, size.pixels)
+                    put("size", "${size.width}x${size.height}")
+                    put("maximumResolutionMode", maximumMode)
+                    put("remosaicCapability", "REMOSAIC_REPROCESSING" in camera.details?.capabilities.orEmpty())
+                    rig.open(route) {
+                        val preview = stream(ImageFormat.PRIVATE, checkNotNull(camera.sizes("PRIVATE").previewSize()))
+                        put("previewSessionMs", configure(preview))
+                        repeatRequest(request(), skip = 30, count = 1)
 
-                    val levels = LinkedBlockingQueue<IntRange>()
-                    val raw = stream(ImageFormat.RAW_SENSOR, size, maximumResolution = maximumMode) { levels.add(it.rawLevels()) }
-                    put("rawSessionMs", configure(raw))
-                    val start = System.nanoTime()
-                    val result = capture(request(CameraDevice.TEMPLATE_STILL_CAPTURE) {
-                        if (maximumMode) {
-                            set(CaptureRequest.SENSOR_PIXEL_MODE, CameraMetadata.SENSOR_PIXEL_MODE_MAXIMUM_RESOLUTION)
+                        val levels = LinkedBlockingQueue<IntRange>()
+                        val raw = stream(ImageFormat.RAW_SENSOR, size, maximumResolution = maximumMode) { levels.add(it.rawLevels()) }
+                        put("rawSessionMs", configure(raw))
+                        val start = System.nanoTime()
+                        val result = capture(
+                            request(CameraDevice.TEMPLATE_STILL_CAPTURE) {
+                                if (maximumMode) {
+                                    set(CaptureRequest.SENSOR_PIXEL_MODE, CameraMetadata.SENSOR_PIXEL_MODE_MAXIMUM_RESOLUTION)
+                                }
+                            },
+                        )
+                        val level = checkNotNull(levels.poll(20, TimeUnit.SECONDS)) { "The result came without an image" }
+                        put("captureMs", (System.nanoTime() - start) / 1e6)
+                        val metadata = result.ofLens() ?: throw RefusedException(NO_METADATA)
+                        val exposure = metadata.get(CaptureResult.SENSOR_EXPOSURE_TIME)
+                        val noise = metadata.get(CaptureResult.SENSOR_NOISE_PROFILE)
+                        put("lowestLevel", level.first)
+                        put("highestLevel", level.last)
+                        put("exposureTimeNs", exposure)
+                        put("noiseProfile", noise != null)
+                        put("pixelMode", metadata.get(CaptureResult.SENSOR_PIXEL_MODE))
+                        put("binningFactorUsed", metadata.get(CaptureResult.SENSOR_RAW_BINNING_FACTOR_USED))
+                        if (size.pixels >= FULL_RESOLUTION_PIXELS && level.first < level.last && exposure != null && noise != null) {
+                            camera.lens?.let { working[it] = "${size.width}x${size.height}" }
                         }
-                    })
-                    val level = checkNotNull(levels.poll(20, TimeUnit.SECONDS)) { "The result came without an image" }
-                    put("captureMs", (System.nanoTime() - start) / 1e6)
-                    val metadata = result.ofLens() ?: throw RefusedException(NO_METADATA)
-                    val exposure = metadata.get(CaptureResult.SENSOR_EXPOSURE_TIME)
-                    val noise = metadata.get(CaptureResult.SENSOR_NOISE_PROFILE)
-                    put("lowestLevel", level.first)
-                    put("highestLevel", level.last)
-                    put("exposureTimeNs", exposure)
-                    put("noiseProfile", noise != null)
-                    put("pixelMode", metadata.get(CaptureResult.SENSOR_PIXEL_MODE))
-                    put("binningFactorUsed", metadata.get(CaptureResult.SENSOR_RAW_BINNING_FACTOR_USED))
-                    if (size.pixels >= FULL_RESOLUTION_PIXELS && level.first < level.last && exposure != null && noise != null) {
-                        camera.lens?.let { working[it] = "${size.width}x${size.height}" }
                     }
                 }
             }
@@ -299,10 +319,12 @@ class StreamTests(
         rig.open(route) {
             val brightness = LinkedBlockingQueue<Double>()
             val size = checkNotNull(camera.sizes("YUV_420_888").previewSize())
-            configure(stream(ImageFormat.YUV_420_888, size) {
-                if (brightness.size >= 8) brightness.poll()
-                brightness.add(it.centerLuma().mean)
-            })
+            configure(
+                stream(ImageFormat.YUV_420_888, size) {
+                    if (brightness.size >= 8) brightness.poll()
+                    brightness.add(it.centerLuma().mean)
+                },
+            )
             val auto = repeatRequest(request(), skip = 60, count = 1).last().ofLens() ?: throw RefusedException(NO_METADATA)
             val exposure = checkNotNull(auto.get(CaptureResult.SENSOR_EXPOSURE_TIME)).coerceIn(500_000, 30_000_000)
             val iso = checkNotNull(auto.get(CaptureResult.SENSOR_SENSITIVITY)).coerceIn(camera.isoRange())
@@ -329,9 +351,12 @@ class StreamTests(
             }
             when {
                 levels.any { !it.first } -> Outcome.FAIL to "the result does not match the request"
+
                 levels[1].second > levels[0].second + 2 -> Outcome.PASS to "follows the request"
-                else -> Outcome.INCONCLUSIVE to "the metadata matches, but the picture did not get brighter. " +
-                    "The scene may be too dark or too bright"
+
+                else ->
+                    Outcome.INCONCLUSIVE to "the metadata matches, but the picture did not get brighter. " +
+                        "The scene may be too dark or too bright"
             }
         }
     }
@@ -382,7 +407,16 @@ class StreamTests(
             }
             putJsonObject("items") {
                 items.forEach { (name, plausible) ->
-                    put(name, if (plausible == null) "missing" else if (plausible) "ok" else "implausible")
+                    put(
+                        name,
+                        if (plausible == null) {
+                            "missing"
+                        } else if (plausible) {
+                            "ok"
+                        } else {
+                            "implausible"
+                        },
+                    )
                 }
             }
             put("whiteLevel", white)
@@ -404,9 +438,11 @@ class StreamTests(
         }
         rig.open(route) {
             val frames = LinkedBlockingQueue<Luma>(FRAMES_PER_SHOT)
-            configure(stream(ImageFormat.YUV_420_888, checkNotNull(camera.sizes("YUV_420_888").previewSize())) {
-                if (frames.remainingCapacity() > 0) frames.offer(it.centerLuma())
-            })
+            configure(
+                stream(ImageFormat.YUV_420_888, checkNotNull(camera.sizes("YUV_420_888").previewSize())) {
+                    if (frames.remainingCapacity() > 0) frames.offer(it.centerLuma())
+                },
+            )
             val auto = repeatRequest(request(), skip = 60, count = 1).last().ofLens() ?: throw RefusedException(NO_METADATA)
             val defaults = request(CameraDevice.TEMPLATE_STILL_CAPTURE)
             val noiseDefault = checkNotNull(defaults.get(CaptureRequest.NOISE_REDUCTION_MODE))
@@ -465,28 +501,33 @@ class StreamTests(
     private fun sessionChecks(): Verdict {
         var accepted = false
         val data = buildJsonArray {
-            for (camera in cameras.filter { it.listed }) measure(camera, Route(camera.id, null)) {
-                val preview = camera.sizes("PRIVATE").previewSize() ?: throw RefusedException("No preview size")
-                val analysis = camera.sizes("YUV_420_888").analysisSize() ?: throw RefusedException("No YUV size")
-                val largestYuv = checkNotNull(camera.sizes("YUV_420_888").maxByOrNull { it.pixels })
-                val raw = camera.sizes("RAW_SENSOR").binnedSize()
-                val fullRaw = camera.details?.maximumResolutionStreams.sizesOf("RAW_SENSOR").maxByOrNull { it.pixels }
-                rig.open(Route(camera.id, null)) {
-                    val previewStream = stream(ImageFormat.PRIVATE, preview)
-                    val analysisStream = stream(ImageFormat.YUV_420_888, analysis)
-                    put("sizes", "preview ${preview.text}, analysis ${analysis.text}, RAW ${raw?.text}, full YUV ${largestYuv.text}, full RAW ${fullRaw?.text}")
-                    put("previewAnalysis", supports(previewStream, analysisStream))
-                    put("previewAnalysisYuv", supports(previewStream, analysisStream, stream(ImageFormat.YUV_420_888, largestYuv)))
-                    val rawStream = raw?.let { stream(ImageFormat.RAW_SENSOR, it) }
-                    val fullRawStream = fullRaw?.let { stream(ImageFormat.RAW_SENSOR, it, maximumResolution = true) }
-                    rawStream?.let {
-                        val supported = supports(previewStream, analysisStream, it)
-                        put("previewAnalysisRaw", supported)
-                        if (camera.isRear && supported == true) accepted = true
-                    }
-                    fullRawStream?.let { put("previewFullRaw", supports(previewStream, it)) }
-                    if (rawStream != null && fullRawStream != null) {
-                        put("previewAnalysisRawFullRaw", supports(previewStream, analysisStream, rawStream, fullRawStream))
+            for (camera in cameras.filter { it.listed }) {
+                measure(camera, Route(camera.id, null)) {
+                    val preview = camera.sizes("PRIVATE").previewSize() ?: throw RefusedException("No preview size")
+                    val analysis = camera.sizes("YUV_420_888").analysisSize() ?: throw RefusedException("No YUV size")
+                    val largestYuv = checkNotNull(camera.sizes("YUV_420_888").maxByOrNull { it.pixels })
+                    val raw = camera.sizes("RAW_SENSOR").binnedSize()
+                    val fullRaw = camera.details?.maximumResolutionStreams.sizesOf("RAW_SENSOR").maxByOrNull { it.pixels }
+                    rig.open(Route(camera.id, null)) {
+                        val previewStream = stream(ImageFormat.PRIVATE, preview)
+                        val analysisStream = stream(ImageFormat.YUV_420_888, analysis)
+                        put(
+                            "sizes",
+                            "preview ${preview.text}, analysis ${analysis.text}, RAW ${raw?.text}, full YUV ${largestYuv.text}, full RAW ${fullRaw?.text}",
+                        )
+                        put("previewAnalysis", supports(previewStream, analysisStream))
+                        put("previewAnalysisYuv", supports(previewStream, analysisStream, stream(ImageFormat.YUV_420_888, largestYuv)))
+                        val rawStream = raw?.let { stream(ImageFormat.RAW_SENSOR, it) }
+                        val fullRawStream = fullRaw?.let { stream(ImageFormat.RAW_SENSOR, it, maximumResolution = true) }
+                        rawStream?.let {
+                            val supported = supports(previewStream, analysisStream, it)
+                            put("previewAnalysisRaw", supported)
+                            if (camera.isRear && supported == true) accepted = true
+                        }
+                        fullRawStream?.let { put("previewFullRaw", supports(previewStream, it)) }
+                        if (rawStream != null && fullRawStream != null) {
+                            put("previewAnalysisRawFullRaw", supports(previewStream, analysisStream, rawStream, fullRawStream))
+                        }
                     }
                 }
             }
@@ -516,19 +557,21 @@ class StreamTests(
                     }
                 }
             }
-            for (codec in TenBitCodec.entries) addJsonObject {
-                put("format", codec.stillName)
-                tenBit[codec.stillName] = judge {
-                    val file = File.createTempFile("still", null, context.cacheDir)
-                    try {
-                        val decoded = tenBitRoundTrip(codec, file)
-                        val error = decoded.rampError()
-                        put("decodedAs", "${decoded.config} ${decoded.colorSpace?.name}")
-                        put("rampError", error)
-                        put("fileColorTransfer", readFormat(file).intOrNull(MediaFormat.KEY_COLOR_TRANSFER))
-                        tenBitVerdict(decoded.isTenBit, error, decoded.colorSpace == ColorSpace.get(ColorSpace.Named.BT2020_HLG))
-                    } finally {
-                        file.delete()
+            for (codec in TenBitCodec.entries) {
+                addJsonObject {
+                    put("format", codec.stillName)
+                    tenBit[codec.stillName] = judge {
+                        val file = File.createTempFile("still", null, context.cacheDir)
+                        try {
+                            val decoded = tenBitRoundTrip(codec, file)
+                            val error = decoded.rampError()
+                            put("decodedAs", "${decoded.config} ${decoded.colorSpace?.name}")
+                            put("rampError", error)
+                            put("fileColorTransfer", readFormat(file).intOrNull(MediaFormat.KEY_COLOR_TRANSFER))
+                            tenBitVerdict(decoded.isTenBit, error, decoded.colorSpace == ColorSpace.get(ColorSpace.Named.BT2020_HLG))
+                        } finally {
+                            file.delete()
+                        }
                     }
                 }
             }
@@ -572,7 +615,8 @@ class StreamTests(
             return total.ofLens() ?: total
         }
         OIS_MODES.filterKeys { it in lens?.opticalStabilizationModes.orEmpty() }.forEach { (name, mode) ->
-            val got = result { set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, mode) }.get(CaptureResult.LENS_OPTICAL_STABILIZATION_MODE)
+            val got =
+                result { set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, mode) }.get(CaptureResult.LENS_OPTICAL_STABILIZATION_MODE)
             put("follows$name", got == mode)
         }
         if ("ON" in lens?.oisDataModes.orEmpty()) {
@@ -750,9 +794,14 @@ class StreamTests(
             put("worstThermalStatus", worstStatus)
             val summary = "In %d seconds RAW gave %d frames at %.1f fps with %d dropped, and the preview %d at %.1f fps with %d."
                 .format(
-                    Locale.ROOT, seconds,
-                    rawTiming.frames, rawTiming.fps, rawTiming.dropped,
-                    previewTiming.frames, previewTiming.fps, previewTiming.dropped,
+                    Locale.ROOT,
+                    seconds,
+                    rawTiming.frames,
+                    rawTiming.fps,
+                    rawTiming.dropped,
+                    previewTiming.frames,
+                    previewTiming.fps,
+                    previewTiming.dropped,
                 )
             when {
                 worstStatus >= PowerManager.THERMAL_STATUS_SEVERE -> Outcome.FAIL to "The phone got too hot. $summary"
@@ -838,7 +887,11 @@ class StreamTests(
         val lenses = bestPerLens(results).toSortedMap()
         val reasons = lenses.map { (lens, result) -> "$lens: ${result.second}." } +
             (Lens.entries - lenses.keys).map { "$it: not in the phone's camera list." }
-        return Verdict(lenses.filterKeys { it in deciding }.values.maxOfOrNull { it.first } ?: Outcome.FAIL, reasons.joinToString(" "), data)
+        return Verdict(
+            lenses.filterKeys { it in deciding }.values.maxOfOrNull { it.first } ?: Outcome.FAIL,
+            reasons.joinToString(" "),
+            data,
+        )
     }
 
     private fun allLensesVerdict(working: Set<Lens>, data: JsonArray): Verdict {
@@ -854,10 +907,7 @@ class StreamTests(
      * Measures [camera] through one route after the other, until [block] runs to its end.
      * If it never does, it returns the worst failure, because a broken measurement leaves the answer open.
      */
-    private fun JsonArrayBuilder.measureAnyRoute(
-        camera: CameraReport,
-        block: JsonObjectBuilder.(Route) -> Unit,
-    ): Pair<Outcome, String>? {
+    private fun JsonArrayBuilder.measureAnyRoute(camera: CameraReport, block: JsonObjectBuilder.(Route) -> Unit): Pair<Outcome, String>? {
         val failures = report.routesTo(camera.id).map { route -> measure(camera, route) { block(route) } ?: return null }
         return failures.maxBy { it.first }
     }
@@ -883,17 +933,16 @@ class StreamTests(
     }
 
     /** Runs [block]. If it fails, this object says why, and the failure is returned. */
-    private fun JsonObjectBuilder.attempt(block: JsonObjectBuilder.() -> Unit): Pair<Outcome, String>? =
-        try {
-            block()
-            null
-        } catch (e: RefusedException) {
-            put("refused", e.message)
-            Outcome.FAIL to e.message.orEmpty()
-        } catch (e: Exception) {
-            put("error", e.toString())
-            Outcome.ERROR to "the test broke, see the error in the data"
-        }
+    private fun JsonObjectBuilder.attempt(block: JsonObjectBuilder.() -> Unit): Pair<Outcome, String>? = try {
+        block()
+        null
+    } catch (e: RefusedException) {
+        put("refused", e.message)
+        Outcome.FAIL to e.message.orEmpty()
+    } catch (e: Exception) {
+        put("error", e.toString())
+        Outcome.ERROR to "the test broke, see the error in the data"
+    }
 
     /** Like [attempt], for a part of a test that has an outcome of its own. */
     private fun JsonObjectBuilder.judge(block: JsonObjectBuilder.() -> Pair<Outcome, String>): Pair<Outcome, String> {
@@ -935,16 +984,14 @@ class StreamTests(
         put("longestGapMs", timing.longestGapMs)
     }
 
-    private fun batteryTemperature(): Double? =
-        context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)?.takeIf { it >= 0 }?.let { it / 10.0 }
+    private fun batteryTemperature(): Double? = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)?.takeIf { it >= 0 }?.let { it / 10.0 }
 
     private val CameraReport.isRear: Boolean get() = details?.facing == "BACK"
 
     private fun CameraReport.sizes(format: String): List<StreamSize> = details?.streams.sizesOf(format)
 
-    private fun CameraReport.isoRange(): IntRange =
-        checkNotNull(details?.sensor?.isoRange) { "No ISO range" }.let { it.min..it.max }
+    private fun CameraReport.isoRange(): IntRange = checkNotNull(details?.sensor?.isoRange) { "No ISO range" }.let { it.min..it.max }
 
     private val StreamSize.text: String get() = "${width}x$height"
 

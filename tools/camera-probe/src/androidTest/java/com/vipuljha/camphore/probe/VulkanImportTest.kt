@@ -9,13 +9,13 @@ import android.os.Handler
 import android.os.HandlerThread
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 /** Imports made-up pictures in the formats a driver can use for RAW, because not every phone accepts a RAW frame. */
 @RunWith(AndroidJUnit4::class)
@@ -40,7 +40,8 @@ class VulkanImportTest {
             val arrived = CompletableFuture<Image>()
             reader.setOnImageAvailableListener({ arrived.complete(it.acquireNextImage()) }, Handler(thread.looper))
             writer.queueInputImage(writer.dequeueInputImage().also { it.fill(pixel) })
-            val frame = arrived.get(5, TimeUnit.SECONDS).use(VulkanImport(InstrumentationRegistry.getInstrumentation().targetContext.assets)::read)
+            val frame =
+                arrived.get(5, TimeUnit.SECONDS).use(VulkanImport(InstrumentationRegistry.getInstrumentation().targetContext.assets)::read)
             return importVerdict(frame.match)
         } finally {
             writer.close()
@@ -52,8 +53,10 @@ class VulkanImportTest {
     private fun Image.fill(pixel: (Random) -> Int) {
         val random = Random(1)
         val plane = planes[0]
-        for (y in 0 until height) for (x in 0 until width) {
-            plane.buffer.putShort(y * plane.rowStride + x * plane.pixelStride, pixel(random).toShort())
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                plane.buffer.putShort(y * plane.rowStride + x * plane.pixelStride, pixel(random).toShort())
+            }
         }
     }
 

@@ -61,7 +61,15 @@ class MediaVerdictsTest {
     @Test
     fun videoSizesAreWideAndFastEnough() {
         fun size(width: Int, height: Int, fps: Int) = StreamSize(width, height, 1_000_000_000L / fps, stallDurationNs = 0)
-        val sizes = listOf(size(640, 360, 30), size(1280, 720, 60), size(4000, 3000, 30), size(3840, 2160, 30), size(7680, 4320, 30), size(1920, 1080, 24))
+        val sizes =
+            listOf(
+                size(640, 360, 30),
+                size(1280, 720, 60),
+                size(4000, 3000, 30),
+                size(3840, 2160, 30),
+                size(7680, 4320, 30),
+                size(1920, 1080, 24),
+            )
         assertEquals(listOf(3840, 1280), sizes.videoSizes().map { it.width })
     }
 

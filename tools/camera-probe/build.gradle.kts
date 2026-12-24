@@ -1,5 +1,5 @@
-import javax.inject.Inject
 import org.gradle.process.ExecOperations
+import javax.inject.Inject
 
 plugins {
     alias(libs.plugins.android.application)
@@ -65,7 +65,13 @@ abstract class CompileShadersTask @Inject constructor(private val execOperations
         val tools = ndkDir.dir("shader-tools").get().asFile.listFiles().orEmpty().single { it.isDirectory }
         shaders.forEach { shader ->
             execOperations.exec {
-                commandLine("$tools/glslc", "--target-env=vulkan1.1", shader.path, "-o", outputDir.file("${shader.name}.spv").get().asFile.path)
+                commandLine(
+                    "$tools/glslc",
+                    "--target-env=vulkan1.1",
+                    shader.path,
+                    "-o",
+                    outputDir.file("${shader.name}.spv").get().asFile.path,
+                )
             }
         }
     }

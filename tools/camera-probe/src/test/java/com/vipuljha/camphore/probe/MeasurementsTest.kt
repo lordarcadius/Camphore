@@ -1,10 +1,10 @@
 package com.vipuljha.camphore.probe
 
-import java.util.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Random
 
 class MeasurementsTest {
     private val random = Random(1)
@@ -12,11 +12,14 @@ class MeasurementsTest {
     /** Vertical stripes of 8 pixels, with [noise] added and the edges raised by [sharpening]. */
     private fun frame(noise: Double, sharpening: Float = 0f, shift: Int = 0): Luma {
         val size = 64
-        return Luma(size, FloatArray(size * size) {
-            val x = it % size + shift
-            val edge = if (x % 8 == 0) sharpening else 0f
-            (if (x / 8 % 2 == 0) 60f else 120f) + edge + (random.nextGaussian() * noise).toFloat()
-        })
+        return Luma(
+            size,
+            FloatArray(size * size) {
+                val x = it % size + shift
+                val edge = if (x % 8 == 0) sharpening else 0f
+                (if (x / 8 % 2 == 0) 60f else 120f) + edge + (random.nextGaussian() * noise).toFloat()
+            },
+        )
     }
 
     private fun frames(noise: Double, sharpening: Float = 0f, shift: Int = 0) = List(8) { frame(noise, sharpening, shift) }

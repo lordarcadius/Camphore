@@ -38,8 +38,7 @@ fun isClose(requested: Long, actual: Long?, tolerance: Double = 0.05): Boolean =
     actual != null && abs(actual - requested) <= requested * tolerance
 
 /** Noise of one frame, from the change between frames that follow each other. */
-fun temporalNoise(frames: List<Luma>): Double =
-    frames.zipWithNext { a, b -> spreadOfDifference(a, b) / sqrt(2.0) }.average()
+fun temporalNoise(frames: List<Luma>): Double = frames.zipWithNext { a, b -> spreadOfDifference(a, b) / sqrt(2.0) }.average()
 
 fun averageOf(frames: List<Luma>): Luma =
     Luma(frames[0].size, FloatArray(frames[0].pixels.size) { i -> (frames.sumOf { it.pixels[i].toDouble() } / frames.size).toFloat() })
@@ -49,16 +48,17 @@ fun edgeEnergy(luma: Luma): Double {
     val n = luma.size
     val p = luma.pixels
     var sum = 0.0
-    for (y in 1 until n - 1) for (x in 1 until n - 1) {
-        val i = y * n + x
-        sum += abs(4 * p[i] - p[i - 1] - p[i + 1] - p[i - n] - p[i + n])
+    for (y in 1 until n - 1) {
+        for (x in 1 until n - 1) {
+            val i = y * n + x
+            sum += abs(4 * p[i] - p[i - 1] - p[i + 1] - p[i - n] - p[i + n])
+        }
     }
     return sum / ((n - 2) * (n - 2))
 }
 
 /** True if two averages of the same scene differ by more than [noise] can explain. */
-fun sceneMoved(before: Luma, after: Luma, noise: Double): Boolean =
-    spreadOfDifference(before, after) > 2 * noise.coerceAtLeast(0.5)
+fun sceneMoved(before: Luma, after: Luma, noise: Double): Boolean = spreadOfDifference(before, after) > 2 * noise.coerceAtLeast(0.5)
 
 fun isClearlyHigher(a: Double, b: Double): Boolean = a >= b * 1.1 && a - b >= 0.05
 

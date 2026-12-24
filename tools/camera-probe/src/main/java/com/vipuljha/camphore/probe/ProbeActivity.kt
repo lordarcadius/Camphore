@@ -111,8 +111,8 @@ class ProbeActivity : Activity() {
         return highest
     }
 
-    private fun summaryOf(camera: CameraReport): String =
-        "Camera ${camera.id}: " + (camera.error ?: "${camera.details?.facing} ${camera.lens ?: ""} ${camera.details?.lens?.focalLengthsMm} mm")
+    private fun summaryOf(camera: CameraReport): String = "Camera ${camera.id}: " +
+        (camera.error ?: "${camera.details?.facing} ${camera.lens ?: ""} ${camera.details?.lens?.focalLengthsMm} mm")
 
     private companion object {
         const val TAG = "CamphoreProbe"

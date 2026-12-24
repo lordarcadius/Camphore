@@ -43,12 +43,11 @@ private fun readDeviceInfo(appPackage: String) = DeviceInfo(
 )
 
 /** Reads one camera. The entry has an error if the phone does not know [id]. */
-fun CameraManager.readCamera(id: String, listed: Boolean): CameraReport =
-    try {
-        CameraReport(id, listed, error = null, details = getCameraCharacteristics(id).toDetails())
-    } catch (e: Exception) {
-        CameraReport(id, listed, error = e.toString(), details = null)
-    }
+fun CameraManager.readCamera(id: String, listed: Boolean): CameraReport = try {
+    CameraReport(id, listed, error = null, details = getCameraCharacteristics(id).toDetails())
+} catch (e: Exception) {
+    CameraReport(id, listed, error = e.toString(), details = null)
+}
 
 private fun CameraCharacteristics.toDetails() = CameraDetails(
     physicalIds = physicalCameraIds.sorted(),
@@ -62,16 +61,16 @@ private fun CameraCharacteristics.toDetails() = CameraDetails(
         ?.let { Bounds(it.lower.finiteOrNull(), it.upper.finiteOrNull()) },
     targetFpsRanges = get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.map { it.toBounds() },
     videoStabilizationModes =
-        names(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES, VIDEO_STABILIZATION_MODES),
+    names(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES, VIDEO_STABILIZATION_MODES),
     noiseReductionModes =
-        names(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES, NOISE_REDUCTION_MODES),
+    names(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES, NOISE_REDUCTION_MODES),
     edgeModes = names(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES, EDGE_MODES),
     dynamicRangeProfiles = get(CameraCharacteristics.REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES)
         ?.supportedProfiles?.sorted()?.map(DYNAMIC_RANGE_PROFILES::nameOf),
     streamUseCases = get(CameraCharacteristics.SCALER_AVAILABLE_STREAM_USE_CASES)?.map(STREAM_USE_CASES::nameOf),
     streams = get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)?.toFormats(),
     maximumResolutionStreams =
-        get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP_MAXIMUM_RESOLUTION)?.toFormats(),
+    get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP_MAXIMUM_RESOLUTION)?.toFormats(),
     keys = MetadataKeys(
         characteristics = keys.map { it.name }.sorted(),
         request = availableCaptureRequestKeys.map { it.name }.sorted(),
@@ -86,7 +85,7 @@ private fun CameraCharacteristics.readLens() = LensInfo(
     apertures = get(CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES)?.map { it.finiteOrNull() },
     minimumFocusDistanceDiopters = get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE)?.finiteOrNull(),
     opticalStabilizationModes =
-        names(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION, OPTICAL_STABILIZATION_MODES),
+    names(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION, OPTICAL_STABILIZATION_MODES),
     oisDataModes = names(CameraCharacteristics.STATISTICS_INFO_AVAILABLE_OIS_DATA_MODES, OIS_DATA_MODES),
 )
 
@@ -110,14 +109,12 @@ private fun CameraCharacteristics.readSensor() = SensorInfo(
         pixelArray = get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE_MAXIMUM_RESOLUTION)?.toDimensions(),
         activeArray = get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE_MAXIMUM_RESOLUTION)?.toArea(),
         preCorrectionActiveArray =
-            get(CameraCharacteristics.SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE_MAXIMUM_RESOLUTION)?.toArea(),
+        get(CameraCharacteristics.SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE_MAXIMUM_RESOLUTION)?.toArea(),
     ),
 )
 
-private fun CameraCharacteristics.names(
-    key: CameraCharacteristics.Key<IntArray>,
-    names: Map<Int, String>,
-): List<String>? = get(key)?.map(names::nameOf)
+private fun CameraCharacteristics.names(key: CameraCharacteristics.Key<IntArray>, names: Map<Int, String>): List<String>? =
+    get(key)?.map(names::nameOf)
 
 private fun StreamConfigurationMap.toFormats(): List<StreamFormat> = outputFormats.sorted().map { format ->
     StreamFormat(

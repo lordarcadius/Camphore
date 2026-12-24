@@ -30,13 +30,7 @@ data class StreamTestReport(
 }
 
 @Serializable
-data class TestResult(
-    val id: String,
-    val question: String,
-    val outcome: Outcome,
-    val reason: String,
-    val data: JsonElement,
-)
+data class TestResult(val id: String, val question: String, val outcome: Outcome, val reason: String, val data: JsonElement)
 
 /**
  * From best to worst.
