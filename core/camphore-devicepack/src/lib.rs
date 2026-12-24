@@ -3,6 +3,7 @@
 //! Only the files that Phase 1 needs have a format. The loader lists the others as not checked.
 
 mod error;
+mod matching;
 mod model;
 
 use std::collections::BTreeMap;
@@ -14,11 +15,12 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 pub use error::{DevicePackError, Note};
-use model::PackFile;
+pub use matching::{Match, Packs, Phone};
 pub use model::{
     Capabilities, ColorCalibration, Device, DeviceMatch, Illuminant, Lens, LensCapabilities,
     Requires, Status,
 };
+use model::{GENERIC, PackFile};
 
 /// The files of a pack by their path, with `/` between folders. In the app they come from the APK.
 pub type Files = BTreeMap<String, Vec<u8>>;
@@ -48,6 +50,7 @@ impl DevicePack {
     /// Reads and checks a pack. `folder` is the name of its folder.
     /// - `device.json` gives the version for the whole pack. A newer minor version turns unknown keys and files into warnings.
     /// - Each file is checked on its own, then the links between files.
+    /// - The pack `generic` has only `device.json` and profiles. Its capabilities are all "not tested".
     /// - Every problem is reported. Nothing is clamped, because a pack holds measurements.
     pub fn load(folder: &str, files: &Files) -> Result<Loaded, DevicePackError> {
         let is_newer = is_newer_minor(files)?;
@@ -56,13 +59,22 @@ impl DevicePack {
             reader.unknown(DEVICE, "made for a newer version".to_owned());
         }
         let device: Option<Device> = reader.read(DEVICE);
-        let capabilities: Option<Capabilities> = reader.read(CAPABILITIES);
+        let is_generic = folder == GENERIC;
+        let capabilities: Option<Capabilities> = if is_generic {
+            Some(Capabilities::default())
+        } else {
+            reader.read(CAPABILITIES)
+        };
         let mut lenses = BTreeMap::new();
         let mut color = BTreeMap::new();
         let mut profiles = BTreeMap::new();
         let mut not_checked = Vec::new();
 
         for path in files.keys() {
+            if is_generic && !is_generic_file(path) {
+                reader.unknown(path, "the generic pack has no such file".to_owned());
+                continue;
+            }
             match PathKind::of(path) {
                 PathKind::Known => {}
                 PathKind::Lens(lens) => {
@@ -96,7 +108,9 @@ impl DevicePack {
         {
             reader.require_lens(CAPABILITIES, lens);
         }
-        reader.require_lens(DEVICE, MAIN_LENS);
+        if !is_generic {
+            reader.require_lens(DEVICE, MAIN_LENS);
+        }
         if lenses
             .get(MAIN_LENS)
             .is_some_and(|it: &Lens| it.zoom_ratio != 1.0)
@@ -159,6 +173,10 @@ fn is_newer_minor(files: &Files) -> Result<bool, DevicePackError> {
         FormatVersion::NewerMajor => Err(DevicePackError::TooNew(schema.to_owned())),
         FormatVersion::OtherFormat => Err(DevicePackError::NotAPack(schema.to_owned())),
     }
+}
+
+fn is_generic_file(path: &str) -> bool {
+    path == DEVICE || path == "README.md" || path.starts_with("profiles/")
 }
 
 fn lens_path(lens: &str) -> String {

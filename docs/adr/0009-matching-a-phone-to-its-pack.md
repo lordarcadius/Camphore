@@ -1,6 +1,6 @@
 # 0009: How a phone finds its device pack, and what the generic pack holds
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **PRD:** 16.2, 16.3, 20.5, DEV-003, CAP-002
 
@@ -17,11 +17,16 @@ PRD 16.2 says that a pack matches on the strings of `android.os.Build` and on a 
 
 **Strings.** A pack matches if one entry of `match` has the same values as the phone, letter by letter. If two packs match, the one whose entry names more values wins. Two packs that match equally well are an error, which CI finds by checking all packs together.
 
-**Camera fingerprint.** `sha256:` and the SHA-256 of a text with one line for each camera of the capability report, sorted by ID:
+**Camera fingerprint.** `sha256:` and the SHA-256, in lowercase hex digits, of a text with one line for each camera of the capability report, sorted by ID:
 
     <ID>|<physical IDs, sorted, with commas>|<pixel array>|<active array>
 
-For example `0|2,3,4|4096x3072|0,0,4096,3072`. The size of the pixel array stands for the sensor size, because the size in millimeters is a rounded decimal number.
+For example `0|2,3,4|4096x3072|0,0,4096,3072`. The size of the pixel array stands for the sensor size, because the size in millimeters is a rounded decimal number. The details:
+
+- IDs are sorted as text, so `10` comes before `2`. Every line ends with a line feed, the last one too.
+- A size that the phone does not report is left empty.
+- A camera that Android calls external is left out. Otherwise, a USB camera would change the fingerprint.
+- If one camera cannot be read, the phone has no fingerprint, and a pack can only be unconfirmed.
 
 **In the pack.** `device.json` gets an optional list `cameraFingerprints`. It is a list, because an Android update can change the cameras, and because a phone can show different cameras to different apps. The fingerprint must therefore come from Camphore and not from the probe app.
 
@@ -30,7 +35,7 @@ For example `0|2,3,4|4096x3072|0,0,4096,3072`. The size of the pixel array stand
 | Result | When | What Camphore uses |
 | --- | --- | --- |
 | Confirmed | Strings and fingerprint match | Everything in the pack |
-| Unconfirmed | Only the strings match, or the pack has no fingerprint | The profiles of the pack. Lenses, capabilities and colors come from the phone, as in generic mode. The app says so. |
+| Unconfirmed | Only the strings match, or the pack or the phone has no fingerprint | The profiles of the pack. Lenses, capabilities and colors come from the phone, as in generic mode. The app says so. |
 | Generic | No pack matches | The generic pack |
 
 **Generic pack.** `devices/generic/` holds only what is true for every phone: `device.json` without `match`, and profiles. It cannot have `capabilities.json`, `lenses/` or `calibration/`. In generic mode, these values come from the capability report and the metadata of each frame.
@@ -49,4 +54,4 @@ For example `0|2,3,4|4096x3072|0,0,4096,3072`. The size of the pixel array stand
 - The capability report needs no new values.
 - A draft pack without a fingerprint can be committed, but it stays unconfirmed until Camphore itself has run on the phone.
 - The schema of `device.json` changes: `match` is required for every pack except `generic`.
-- CI needs a step that runs `verify-pack` on every folder in `devices/`, as PRD 20.5 asks, and checks that no two packs match equally well.
+- A Rust test, which CI runs, loads every folder in `devices/` with the rules of `verify-pack`, as PRD 20.5 asks, and checks that no two packs match equally well.

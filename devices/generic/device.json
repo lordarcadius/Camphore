@@ -1,0 +1,9 @@
+{
+  "schema": "camphore.device-pack/1",
+  "id": "generic",
+  "name": "Generic",
+  "version": "0.1.0",
+  "status": "experimental",
+  "maintainers": ["lordarcadius"],
+  "requires": { "appMin": "1.0.0" }
+}

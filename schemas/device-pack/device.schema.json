@@ -61,7 +61,39 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "`device.json`: which phone a device pack is for. Its version counts for every file of the pack.",
+  "else": {
+    "properties": {
+      "match": {
+        "type": "array"
+      }
+    },
+    "required": [
+      "match"
+    ]
+  },
+  "if": {
+    "properties": {
+      "id": {
+        "const": "generic"
+      }
+    },
+    "required": [
+      "id"
+    ]
+  },
   "properties": {
+    "cameraFingerprints": {
+      "description": "Camera fingerprints of these phones (ADR 0009). Without the right one, only the profiles of this pack are used.",
+      "items": {
+        "pattern": "^sha256:[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
     "id": {
       "description": "The name of the pack's folder.",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
@@ -76,12 +108,15 @@
       "type": "array"
     },
     "match": {
-      "description": "The phones this pack is for. One match is enough.",
+      "description": "The phones this pack is for. One match is enough. Only the pack `generic` has none.",
       "items": {
         "$ref": "#/$defs/DeviceMatch"
       },
       "minItems": 1,
-      "type": "array"
+      "type": [
+        "array",
+        "null"
+      ]
     },
     "name": {
       "minLength": 1,
@@ -111,9 +146,18 @@
     "version",
     "status",
     "maintainers",
-    "requires",
-    "match"
+    "requires"
   ],
+  "then": {
+    "properties": {
+      "cameraFingerprints": {
+        "type": "null"
+      },
+      "match": {
+        "type": "null"
+      }
+    }
+  },
   "title": "Device",
   "type": "object"
 }

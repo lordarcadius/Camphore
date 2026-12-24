@@ -72,6 +72,13 @@ class CapabilityReportTest {
         assertEquals(report, CapabilityReport.fromJson(report.toJson()))
     }
 
+    /** The Rust core reads the same file, so a change here must also be made in `camphore-devicepack`. */
+    @Test
+    fun theReportOfTheRustTestsHasThisFormat() {
+        val text = checkNotNull(javaClass.getResource("/example-phone-report.json")).readText()
+        assertEquals(Json.parseToJsonElement(text), Json.parseToJsonElement(CapabilityReport.fromJson(text).toJson()))
+    }
+
     @Test
     fun missingValuesAreNullAndEmptyListsStayEmpty() {
         assertEquals(JsonNull, detailsJson["maximumResolutionStreams"])

@@ -12,6 +12,8 @@ use serde_json::{Map, Value};
 pub const SLUG: &str = "^[a-z0-9]+(-[a-z0-9]+)*$";
 /// Three numbers, such as 1.0.0.
 pub const VERSION: &str = "^[0-9]+\\.[0-9]+\\.[0-9]+$";
+/// A SHA-256 hash.
+pub const HASH: &str = "^sha256:[0-9a-f]{64}$";
 
 /// A JSON file without repeated keys.
 pub struct Document<'a> {
@@ -87,6 +89,12 @@ pub fn is_slug(text: &str) -> bool {
 
 pub fn is_version(text: &str) -> bool {
     text.split('.').count() == 3 && text.split('.').all(is_digits)
+}
+
+pub fn is_hash(text: &str) -> bool {
+    text.strip_prefix("sha256:").is_some_and(|hash| {
+        hash.len() == 64 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    })
 }
 
 fn is_digits(text: &str) -> bool {

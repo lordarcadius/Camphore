@@ -12,6 +12,6 @@ JSON Schemas for device packs, profiles and looks.
 
 The other files of a device pack have no format yet.
 
-Do not edit these files by hand. Change the Rust types and run `UPDATE_SCHEMAS=1 cargo test --workspace`. The rules of the formats are in [ADR 0007](../docs/adr/0007-profile-format-rules.md) and [ADR 0008](../docs/adr/0008-device-pack-format-rules.md).
+Do not edit these files by hand. Change the Rust types and run `UPDATE_SCHEMAS=1 cargo test --workspace`. The rules of the formats are in [ADR 0007](../docs/adr/0007-profile-format-rules.md), [ADR 0008](../docs/adr/0008-device-pack-format-rules.md) and [ADR 0009](../docs/adr/0009-matching-a-phone-to-its-pack.md).
 
 Layout: [PRD 6.2](../docs/PRD.md#62-repository-layout).

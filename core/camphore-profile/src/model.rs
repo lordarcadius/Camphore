@@ -4,13 +4,11 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::format::{SLUG, VERSION, is_slug, is_version};
+use crate::format::{HASH, SLUG, VERSION, is_hash, is_slug, is_version};
 use crate::{ProfileError, Warning};
 
 /// The value of `schema` in the files this version writes.
 pub const SCHEMA: &str = "camphore.profile/1";
-
-const HASH: &str = "^sha256:[0-9a-f]{64}$";
 
 /// A Camphore tuning profile: taste, never device calibration.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -190,10 +188,4 @@ impl Profile {
         }
         warnings
     }
-}
-
-fn is_hash(text: &str) -> bool {
-    text.strip_prefix("sha256:").is_some_and(|hash| {
-        hash.len() == 64 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-    })
 }

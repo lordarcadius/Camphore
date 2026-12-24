@@ -1,0 +1,328 @@
+{
+  "schema": "camphore.capability-report/1",
+  "device": {
+    "manufacturer": "Example",
+    "brand": "Example",
+    "model": "EX100",
+    "device": "ex100",
+    "product": "ex100_global",
+    "socManufacturer": "Example",
+    "socModel": "EX1",
+    "androidRelease": "15",
+    "sdk": 35,
+    "securityPatch": "2025-01-01",
+    "buildFingerprint": "example/ex100_global/ex100:15/A/1:user/release-keys",
+    "appPackage": "com.vipuljha.camphore"
+  },
+  "concurrentCameraIds": [],
+  "cameras": [
+    {
+      "id": "0",
+      "listed": true,
+      "error": null,
+      "details": {
+        "physicalIds": ["2", "3", "10"],
+        "facing": "BACK",
+        "hardwareLevel": "LEVEL_3",
+        "capabilities": ["BACKWARD_COMPATIBLE", "RAW", "LOGICAL_MULTI_CAMERA"],
+        "sensorSyncType": "CALIBRATED",
+        "lens": {
+          "focalLengthsMm": [5.5],
+          "apertures": [1.75],
+          "minimumFocusDistanceDiopters": 10.5,
+          "opticalStabilizationModes": ["OFF", "ON"],
+          "oisDataModes": null
+        },
+        "sensor": {
+          "physicalSizeMm": {"width": 8.5, "height": 6.5},
+          "orientationDegrees": 90,
+          "colorFilter": "RGGB",
+          "timestampSource": "REALTIME",
+          "exposureTimeRangeNs": {"min": 10000, "max": 30000000000},
+          "isoRange": {"min": 100, "max": 6400},
+          "maxAnalogIso": 1600,
+          "maxFrameDurationNs": 30000000000,
+          "binningFactor": null,
+          "arrays": {
+            "pixelArray": {"width": 4096, "height": 3072},
+            "activeArray": {"left": 0, "top": 0, "right": 4096, "bottom": 3072},
+            "preCorrectionActiveArray": null
+          },
+          "maximumResolutionArrays": {"pixelArray": null, "activeArray": null, "preCorrectionActiveArray": null}
+        },
+        "zoomRatioRange": {"min": 0.5, "max": 10.5},
+        "targetFpsRanges": [{"min": 15, "max": 30}],
+        "videoStabilizationModes": ["OFF"],
+        "noiseReductionModes": ["OFF"],
+        "edgeModes": ["OFF"],
+        "dynamicRangeProfiles": null,
+        "streamUseCases": null,
+        "streams": [
+          {
+            "format": "RAW_SENSOR",
+            "sizes": [{"width": 4096, "height": 3072, "minFrameDurationNs": 33333333, "stallDurationNs": 0}],
+            "highResolutionSizes": null
+          }
+        ],
+        "maximumResolutionStreams": null,
+        "keys": {"characteristics": ["android.lens.facing"], "request": [], "result": [], "session": null, "physicalRequest": null}
+      }
+    },
+    {
+      "id": "1",
+      "listed": true,
+      "error": null,
+      "details": {
+        "physicalIds": [],
+        "facing": "FRONT",
+        "hardwareLevel": "LEVEL_3",
+        "capabilities": ["BACKWARD_COMPATIBLE", "RAW"],
+        "sensorSyncType": null,
+        "lens": {
+          "focalLengthsMm": [5.5],
+          "apertures": [1.75],
+          "minimumFocusDistanceDiopters": 10.5,
+          "opticalStabilizationModes": ["OFF", "ON"],
+          "oisDataModes": null
+        },
+        "sensor": {
+          "physicalSizeMm": {"width": 8.5, "height": 6.5},
+          "orientationDegrees": 90,
+          "colorFilter": "RGGB",
+          "timestampSource": "REALTIME",
+          "exposureTimeRangeNs": {"min": 10000, "max": 30000000000},
+          "isoRange": {"min": 100, "max": 6400},
+          "maxAnalogIso": 1600,
+          "maxFrameDurationNs": 30000000000,
+          "binningFactor": null,
+          "arrays": {
+            "pixelArray": {"width": 3280, "height": 2464},
+            "activeArray": {"left": 0, "top": 0, "right": 3280, "bottom": 2464},
+            "preCorrectionActiveArray": null
+          },
+          "maximumResolutionArrays": {"pixelArray": null, "activeArray": null, "preCorrectionActiveArray": null}
+        },
+        "zoomRatioRange": {"min": 0.5, "max": 10.5},
+        "targetFpsRanges": [{"min": 15, "max": 30}],
+        "videoStabilizationModes": ["OFF"],
+        "noiseReductionModes": ["OFF"],
+        "edgeModes": ["OFF"],
+        "dynamicRangeProfiles": null,
+        "streamUseCases": null,
+        "streams": [
+          {
+            "format": "RAW_SENSOR",
+            "sizes": [{"width": 3280, "height": 2464, "minFrameDurationNs": 33333333, "stallDurationNs": 0}],
+            "highResolutionSizes": null
+          }
+        ],
+        "maximumResolutionStreams": null,
+        "keys": {"characteristics": ["android.lens.facing"], "request": [], "result": [], "session": null, "physicalRequest": null}
+      }
+    },
+    {
+      "id": "7",
+      "listed": true,
+      "error": null,
+      "details": {
+        "physicalIds": [],
+        "facing": "EXTERNAL",
+        "hardwareLevel": "EXTERNAL",
+        "capabilities": ["BACKWARD_COMPATIBLE", "RAW"],
+        "sensorSyncType": null,
+        "lens": {
+          "focalLengthsMm": [5.5],
+          "apertures": [1.75],
+          "minimumFocusDistanceDiopters": 10.5,
+          "opticalStabilizationModes": ["OFF", "ON"],
+          "oisDataModes": null
+        },
+        "sensor": {
+          "physicalSizeMm": {"width": 8.5, "height": 6.5},
+          "orientationDegrees": 90,
+          "colorFilter": "RGGB",
+          "timestampSource": "REALTIME",
+          "exposureTimeRangeNs": {"min": 10000, "max": 30000000000},
+          "isoRange": {"min": 100, "max": 6400},
+          "maxAnalogIso": 1600,
+          "maxFrameDurationNs": 30000000000,
+          "binningFactor": null,
+          "arrays": {
+            "pixelArray": {"width": 1920, "height": 1080},
+            "activeArray": {"left": 0, "top": 0, "right": 1920, "bottom": 1080},
+            "preCorrectionActiveArray": null
+          },
+          "maximumResolutionArrays": {"pixelArray": null, "activeArray": null, "preCorrectionActiveArray": null}
+        },
+        "zoomRatioRange": {"min": 0.5, "max": 10.5},
+        "targetFpsRanges": [{"min": 15, "max": 30}],
+        "videoStabilizationModes": ["OFF"],
+        "noiseReductionModes": ["OFF"],
+        "edgeModes": ["OFF"],
+        "dynamicRangeProfiles": null,
+        "streamUseCases": null,
+        "streams": [
+          {
+            "format": "RAW_SENSOR",
+            "sizes": [{"width": 1920, "height": 1080, "minFrameDurationNs": 33333333, "stallDurationNs": 0}],
+            "highResolutionSizes": null
+          }
+        ],
+        "maximumResolutionStreams": null,
+        "keys": {"characteristics": ["android.lens.facing"], "request": [], "result": [], "session": null, "physicalRequest": null}
+      }
+    },
+    {
+      "id": "2",
+      "listed": false,
+      "error": null,
+      "details": {
+        "physicalIds": [],
+        "facing": "BACK",
+        "hardwareLevel": "LEVEL_3",
+        "capabilities": ["BACKWARD_COMPATIBLE", "RAW"],
+        "sensorSyncType": null,
+        "lens": {
+          "focalLengthsMm": [5.5],
+          "apertures": [1.75],
+          "minimumFocusDistanceDiopters": 10.5,
+          "opticalStabilizationModes": ["OFF", "ON"],
+          "oisDataModes": null
+        },
+        "sensor": {
+          "physicalSizeMm": {"width": 8.5, "height": 6.5},
+          "orientationDegrees": 90,
+          "colorFilter": "RGGB",
+          "timestampSource": "REALTIME",
+          "exposureTimeRangeNs": {"min": 10000, "max": 30000000000},
+          "isoRange": {"min": 100, "max": 6400},
+          "maxAnalogIso": 1600,
+          "maxFrameDurationNs": 30000000000,
+          "binningFactor": null,
+          "arrays": {
+            "pixelArray": {"width": 4096, "height": 3072},
+            "activeArray": {"left": 0, "top": 0, "right": 4096, "bottom": 3072},
+            "preCorrectionActiveArray": null
+          },
+          "maximumResolutionArrays": {"pixelArray": null, "activeArray": null, "preCorrectionActiveArray": null}
+        },
+        "zoomRatioRange": {"min": 0.5, "max": 10.5},
+        "targetFpsRanges": [{"min": 15, "max": 30}],
+        "videoStabilizationModes": ["OFF"],
+        "noiseReductionModes": ["OFF"],
+        "edgeModes": ["OFF"],
+        "dynamicRangeProfiles": null,
+        "streamUseCases": null,
+        "streams": [
+          {
+            "format": "RAW_SENSOR",
+            "sizes": [{"width": 4096, "height": 3072, "minFrameDurationNs": 33333333, "stallDurationNs": 0}],
+            "highResolutionSizes": null
+          }
+        ],
+        "maximumResolutionStreams": null,
+        "keys": {"characteristics": ["android.lens.facing"], "request": [], "result": [], "session": null, "physicalRequest": null}
+      }
+    },
+    {
+      "id": "3",
+      "listed": false,
+      "error": null,
+      "details": {
+        "physicalIds": [],
+        "facing": "BACK",
+        "hardwareLevel": "LEVEL_3",
+        "capabilities": ["BACKWARD_COMPATIBLE", "RAW"],
+        "sensorSyncType": null,
+        "lens": {
+          "focalLengthsMm": [5.5],
+          "apertures": [1.75],
+          "minimumFocusDistanceDiopters": 10.5,
+          "opticalStabilizationModes": ["OFF", "ON"],
+          "oisDataModes": null
+        },
+        "sensor": {
+          "physicalSizeMm": {"width": 8.5, "height": 6.5},
+          "orientationDegrees": 90,
+          "colorFilter": "RGGB",
+          "timestampSource": "REALTIME",
+          "exposureTimeRangeNs": {"min": 10000, "max": 30000000000},
+          "isoRange": {"min": 100, "max": 6400},
+          "maxAnalogIso": 1600,
+          "maxFrameDurationNs": 30000000000,
+          "binningFactor": null,
+          "arrays": {
+            "pixelArray": {"width": 4000, "height": 3000},
+            "activeArray": {"left": 0, "top": 0, "right": 4000, "bottom": 3000},
+            "preCorrectionActiveArray": null
+          },
+          "maximumResolutionArrays": {"pixelArray": null, "activeArray": null, "preCorrectionActiveArray": null}
+        },
+        "zoomRatioRange": {"min": 0.5, "max": 10.5},
+        "targetFpsRanges": [{"min": 15, "max": 30}],
+        "videoStabilizationModes": ["OFF"],
+        "noiseReductionModes": ["OFF"],
+        "edgeModes": ["OFF"],
+        "dynamicRangeProfiles": null,
+        "streamUseCases": null,
+        "streams": [
+          {
+            "format": "RAW_SENSOR",
+            "sizes": [{"width": 4000, "height": 3000, "minFrameDurationNs": 33333333, "stallDurationNs": 0}],
+            "highResolutionSizes": null
+          }
+        ],
+        "maximumResolutionStreams": null,
+        "keys": {"characteristics": ["android.lens.facing"], "request": [], "result": [], "session": null, "physicalRequest": null}
+      }
+    },
+    {
+      "id": "10",
+      "listed": false,
+      "error": null,
+      "details": {
+        "physicalIds": [],
+        "facing": "BACK",
+        "hardwareLevel": "LEVEL_3",
+        "capabilities": ["BACKWARD_COMPATIBLE", "RAW"],
+        "sensorSyncType": null,
+        "lens": {
+          "focalLengthsMm": [5.5],
+          "apertures": [1.75],
+          "minimumFocusDistanceDiopters": 10.5,
+          "opticalStabilizationModes": ["OFF", "ON"],
+          "oisDataModes": null
+        },
+        "sensor": {
+          "physicalSizeMm": {"width": 8.5, "height": 6.5},
+          "orientationDegrees": 90,
+          "colorFilter": "RGGB",
+          "timestampSource": "REALTIME",
+          "exposureTimeRangeNs": {"min": 10000, "max": 30000000000},
+          "isoRange": {"min": 100, "max": 6400},
+          "maxAnalogIso": 1600,
+          "maxFrameDurationNs": 30000000000,
+          "binningFactor": null,
+          "arrays": {"pixelArray": {"width": 4080, "height": 3060}, "activeArray": null, "preCorrectionActiveArray": null},
+          "maximumResolutionArrays": {"pixelArray": null, "activeArray": null, "preCorrectionActiveArray": null}
+        },
+        "zoomRatioRange": {"min": 0.5, "max": 10.5},
+        "targetFpsRanges": [{"min": 15, "max": 30}],
+        "videoStabilizationModes": ["OFF"],
+        "noiseReductionModes": ["OFF"],
+        "edgeModes": ["OFF"],
+        "dynamicRangeProfiles": null,
+        "streamUseCases": null,
+        "streams": [
+          {
+            "format": "RAW_SENSOR",
+            "sizes": [{"width": 4080, "height": 3060, "minFrameDurationNs": 33333333, "stallDurationNs": 0}],
+            "highResolutionSizes": null
+          }
+        ],
+        "maximumResolutionStreams": null,
+        "keys": {"characteristics": ["android.lens.facing"], "request": [], "result": [], "session": null, "physicalRequest": null}
+      }
+    }
+  ]
+}

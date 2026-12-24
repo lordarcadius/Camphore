@@ -139,5 +139,7 @@ not use yet:
   schemars, schemars_derive, zmij     MIT
   ref-cast-impl, serde_derive, serde_derive_internals
                                       MIT OR Apache-2.0
+  block-buffer, cpufeatures, crypto-common, digest, hybrid-array, sha2,
+  typenum                             MIT OR Apache-2.0
 jsonschema and the crates it needs    MIT, MIT OR Apache-2.0, or as
                                       permissive (Apache-2.0, MIT-0, Zlib)

@@ -19,6 +19,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
+    sourceSets.getByName("test").resources.directories += "../core/camphore-devicepack/tests/data"
 }
 
 dependencies {

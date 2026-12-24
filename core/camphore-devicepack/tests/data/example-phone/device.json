@@ -9,5 +9,6 @@
   "match": [
     { "manufacturer": "Example", "model": "EX100", "device": "ex100", "product": "ex100_global" },
     { "manufacturer": "Example", "model": "EX101" }
-  ]
+  ],
+  "cameraFingerprints": ["sha256:73e247c4fc32bafcbc32e761b9fff2ac635821d6ccb5202f40b19f5a3a77bdbd"]
 }

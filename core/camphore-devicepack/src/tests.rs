@@ -11,23 +11,37 @@ const MAIN: &str = "lenses/main.json";
 const MAIN_COLOR: &str = "calibration/color/main.json";
 const PROFILE: &str = "profiles/default.camprofile/profile.json";
 
-fn example() -> Files {
-    let folder = Path::new(ROOT).join("tests/data").join(ID);
-    [
-        DEVICE,
-        CAPABILITIES,
-        "README.md",
-        MAIN,
-        "lenses/telephoto.json",
-        "lenses/front.json",
-        MAIN_COLOR,
-        PROFILE,
-    ]
-    .map(|path| (path.to_owned(), fs::read(folder.join(path)).unwrap()))
-    .into()
+const DEVICES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../devices");
+
+/// Every file below `folder`.
+fn read_files(folder: &Path) -> Files {
+    fn read(folder: &Path, prefix: &str, files: &mut Files) {
+        for entry in fs::read_dir(folder).unwrap() {
+            let entry = entry.unwrap();
+            let path = format!("{prefix}{}", entry.file_name().to_str().unwrap());
+            let kind = entry.file_type().unwrap();
+            assert!(!kind.is_symlink(), "{path} is a symbolic link");
+            if kind.is_dir() {
+                read(&entry.path(), &format!("{path}/"), files);
+            } else {
+                files.insert(path, fs::read(entry.path()).unwrap());
+            }
+        }
+    }
+    let mut files = Files::new();
+    read(folder, "", &mut files);
+    files
 }
 
-fn json_of(files: &Files, path: &str) -> Value {
+pub(crate) fn example() -> Files {
+    read_files(&Path::new(ROOT).join("tests/data").join(ID))
+}
+
+pub(crate) fn generic() -> Files {
+    read_files(&Path::new(DEVICES).join(GENERIC))
+}
+
+pub(crate) fn json_of(files: &Files, path: &str) -> Value {
     serde_json::from_slice(&files[path]).unwrap()
 }
 
@@ -57,7 +71,11 @@ fn without_file(path: &str) -> Files {
 }
 
 fn problems(files: &Files) -> Vec<String> {
-    match DevicePack::load(ID, files) {
+    problems_of(ID, files)
+}
+
+fn problems_of(folder: &str, files: &Files) -> Vec<String> {
+    match DevicePack::load(folder, files) {
         Ok(_) => Vec::new(),
         Err(DevicePackError::Invalid(problems)) => problems.iter().map(Note::to_string).collect(),
         Err(error) => panic!("{error}"),
@@ -95,9 +113,9 @@ fn the_example_loads_without_a_warning() {
     assert_eq!(pack.profiles["default"].id, "example-phone-default");
 }
 
-/// Changes every place of `path` in many ways, and compares the schema with the loader.
+/// Changes every place of `example` in many ways, and compares the schema with the loader.
 /// The loader can be stricter only for the two color rules that a JSON Schema cannot hold.
-fn compare_with_schema<T: PackFile + Serialize + DeserializeOwned>(path: &str, schema: &str) {
+fn compare_with_schema<T: PackFile + Serialize + DeserializeOwned>(example: Value, schema: &str) {
     fn pointers(value: &Value, path: &str, found: &mut Vec<String>) {
         found.push(path.to_owned());
         match value {
@@ -111,8 +129,7 @@ fn compare_with_schema<T: PackFile + Serialize + DeserializeOwned>(path: &str, s
         }
     }
     let schemas = BTreeMap::from(json_schemas());
-    let schema = jsonschema::validator_for(&schemas[schema]).unwrap();
-    let example = json_of(&example(), path);
+    let validator = jsonschema::validator_for(&schemas[schema]).unwrap();
     let mut places = Vec::new();
     pointers(&example, "", &mut places);
 
@@ -134,6 +151,7 @@ fn compare_with_schema<T: PackFile + Serialize + DeserializeOwned>(path: &str, s
             json!("1.0"),
             json!("a b"),
             json!("verified"),
+            json!("generic"),
             json!([]),
             json!([null, null]),
             json!([""]),
@@ -172,19 +190,25 @@ fn compare_with_schema<T: PackFile + Serialize + DeserializeOwned>(path: &str, s
             && problems
                 .iter()
                 .all(|it| it.contains("must add up to") || it.contains("must come first"));
-        if schema.is_valid(&content) != problems.is_empty() && !only_color_rules {
+        if validator.is_valid(&content) != problems.is_empty() && !only_color_rules {
             wrong.push(format!("{text}: {problems:?}"));
         }
     }
-    assert!(wrong.is_empty(), "{path}: {wrong:#?}");
+    assert!(wrong.is_empty(), "{schema}: {wrong:#?}");
 }
 
 #[test]
 fn the_schemas_and_the_loader_agree() {
-    compare_with_schema::<Device>(DEVICE, "device.schema.json");
-    compare_with_schema::<Capabilities>(CAPABILITIES, "capabilities.schema.json");
-    compare_with_schema::<Lens>(MAIN, "lens.schema.json");
-    compare_with_schema::<ColorCalibration>(MAIN_COLOR, "color.schema.json");
+    let example = example();
+    let file = |path| json_of(&example, path);
+    let mut generic = json_of(&generic(), DEVICE);
+    generic["match"] = json!(null);
+    generic["cameraFingerprints"] = json!(null);
+    compare_with_schema::<Device>(file(DEVICE), "device.schema.json");
+    compare_with_schema::<Device>(generic, "device.schema.json");
+    compare_with_schema::<Capabilities>(file(CAPABILITIES), "capabilities.schema.json");
+    compare_with_schema::<Lens>(file(MAIN), "lens.schema.json");
+    compare_with_schema::<ColorCalibration>(file(MAIN_COLOR), "color.schema.json");
 }
 
 #[test]
@@ -203,6 +227,14 @@ fn each_broken_rule_is_reported_with_its_file() {
         (
             with(DEVICE, "/match", json!([])),
             "device.json: match is empty",
+        ),
+        (
+            with(DEVICE, "/match", json!(null)),
+            "device.json: match is missing",
+        ),
+        (
+            with(DEVICE, "/cameraFingerprints", json!(["sha256:0"])),
+            "device.json: cameraFingerprints must have only values such as sha256: with 64 hex digits, and at least one",
         ),
         (
             with(DEVICE, "/extra", json!(1)),
@@ -276,6 +308,56 @@ fn every_problem_is_reported_at_once() {
     files.insert("run.sh".to_owned(), Vec::new());
     let found = problems(&files);
     assert_eq!(found.len(), 3, "{found:#?}");
+}
+
+#[test]
+fn the_generic_pack_has_only_what_is_true_for_every_phone() {
+    let example = example();
+    let mut files = generic();
+    files.insert(PROFILE.to_owned(), example[PROFILE].clone());
+    files.insert("README.md".to_owned(), Vec::new());
+    let pack = DevicePack::load(GENERIC, &files).unwrap().pack;
+    assert_eq!(pack.capabilities, Capabilities::default());
+    assert!(pack.lenses.is_empty() && pack.profiles.contains_key("default"));
+
+    for path in [CAPABILITIES, MAIN, MAIN_COLOR, "quirks.json"] {
+        let mut files = files.clone();
+        files.insert(path.to_owned(), b"{}".to_vec());
+        let expected = format!("{path}: the generic pack has no such file");
+        assert_eq!(problems_of(GENERIC, &files), [expected]);
+    }
+
+    for (key, value) in [
+        ("match", json!([{ "manufacturer": "a", "model": "b" }])),
+        (
+            "cameraFingerprints",
+            json_of(&example, DEVICE)["cameraFingerprints"].clone(),
+        ),
+    ] {
+        let mut device = json_of(&files, DEVICE);
+        device[key] = value;
+        let mut files = files.clone();
+        files.insert(DEVICE.to_owned(), device.to_string().into_bytes());
+        let expected = "device.json: the generic pack cannot have match or cameraFingerprints";
+        assert_eq!(problems_of(GENERIC, &files), [expected]);
+    }
+}
+
+/// Every folder in `devices/` must be a valid pack, and no two may fit the same phone equally well.
+#[test]
+fn the_packs_of_this_repository_work_together() {
+    let mut packs = Vec::new();
+    for entry in fs::read_dir(DEVICES).unwrap() {
+        let entry = entry.unwrap();
+        if entry.file_type().unwrap().is_dir() {
+            let folder = entry.file_name().into_string().unwrap();
+            match DevicePack::load(&folder, &read_files(&entry.path())) {
+                Ok(loaded) => packs.push(loaded.pack),
+                Err(error) => panic!("devices/{folder}:\n{error}"),
+            }
+        }
+    }
+    Packs::new(packs).unwrap();
 }
 
 #[test]

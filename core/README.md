@@ -2,7 +2,7 @@
 
 Rust crates: scheduler, pipeline, profiles, device packs, DNG and the JNI bridge. Three crates exist so far:
 
-- `camphore-devicepack`: the model, JSON Schemas and loader of device packs. The app does not use it yet.
+- `camphore-devicepack`: the model, JSON Schemas and loader of device packs, and the search for the pack of a phone. The app does not use it yet.
 - `camphore-jni`: the app builds it through the `cargoBuild` tasks in `app/build.gradle.kts`.
 - `camphore-profile`: the model, JSON Schema and loader of `profile.json`. The app does not use it yet.
 

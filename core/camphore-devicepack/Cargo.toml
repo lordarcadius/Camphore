@@ -12,6 +12,7 @@ camphore-profile = { path = "../camphore-profile" }
 schemars = "1.2.3"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
+sha2 = { version = "0.11.3", default-features = false }
 
 [dev-dependencies]
 # The default features can load schemas from the network.

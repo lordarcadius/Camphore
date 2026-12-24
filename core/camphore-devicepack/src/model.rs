@@ -1,8 +1,11 @@
 use std::collections::BTreeMap;
 
-use camphore_profile::format::{SLUG, VERSION, is_slug, is_version};
+use camphore_profile::format::{HASH, SLUG, VERSION, is_hash, is_slug, is_version};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+
+/// ID of the pack for every phone that has no pack of its own.
+pub(crate) const GENERIC: &str = "generic";
 
 const MIN_ZOOM_RATIO: f64 = 0.1;
 const MAX_ZOOM_RATIO: f64 = 100.0;
@@ -16,7 +19,14 @@ const WHITE_TOLERANCE: f64 = 0.02;
 /// `device.json`: which phone a device pack is for. Its version counts for every file of the pack.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-#[schemars(deny_unknown_fields)]
+#[schemars(
+    deny_unknown_fields,
+    extend(
+        "if" = { "properties": { "id": { "const": GENERIC } }, "required": ["id"] },
+        "then" = { "properties": { "match": { "type": "null" }, "cameraFingerprints": { "type": "null" } } },
+        "else" = { "properties": { "match": { "type": "array" } }, "required": ["match"] }
+    )
+)]
 pub struct Device {
     /// Format and version of this pack.
     #[schemars(extend("const" = "camphore.device-pack/1"))]
@@ -33,10 +43,14 @@ pub struct Device {
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub maintainers: Vec<String>,
     pub requires: Requires,
-    /// The phones this pack is for. One match is enough.
-    #[serde(rename = "match")]
+    /// The phones this pack is for. One match is enough. Only the pack `generic` has none.
+    #[serde(rename = "match", skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
-    pub matches: Vec<DeviceMatch>,
+    pub matches: Option<Vec<DeviceMatch>>,
+    /// Camera fingerprints of these phones (ADR 0009). Without the right one, only the profiles of this pack are used.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1), inner(regex(pattern = HASH)))]
+    pub camera_fingerprints: Option<Vec<String>>,
 }
 
 /// How far the work on a pack is (PRD 16.4).
@@ -162,7 +176,9 @@ fn is_set(text: &Option<String>) -> bool {
 impl PackFile for Device {
     fn broken_rules(&self) -> Vec<String> {
         let maintainers = &self.maintainers;
-        let has_empty_match = self.matches.iter().any(|it| {
+        let is_generic = self.id == GENERIC;
+        let (matches, fingerprints) = (&self.matches, &self.camera_fingerprints);
+        let has_empty_match = matches.iter().flatten().any(|it| {
             it.manufacturer.is_empty()
                 || it.model.is_empty()
                 || !is_set(&it.device)
@@ -183,8 +199,22 @@ impl PackFile for Device {
                 is_version(&self.requires.app_min),
                 "requires.appMin must look like 1.0.0",
             ),
-            (!self.matches.is_empty(), "match is empty"),
+            (is_generic || matches.is_some(), "match is missing"),
+            (
+                !is_generic || (matches.is_none() && fingerprints.is_none()),
+                "the generic pack cannot have match or cameraFingerprints",
+            ),
+            (
+                matches.as_ref().is_none_or(|it| !it.is_empty()),
+                "match is empty",
+            ),
             (!has_empty_match, "match has an empty value"),
+            (
+                fingerprints
+                    .as_ref()
+                    .is_none_or(|it| !it.is_empty() && it.iter().all(|hash| is_hash(hash))),
+                "cameraFingerprints must have only values such as sha256: with 64 hex digits, and at least one",
+            ),
         ])
     }
 }
