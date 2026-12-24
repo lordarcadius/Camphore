@@ -344,10 +344,11 @@ fn the_real_stages_turn_a_burst_into_one_image() {
         Box::new(MeanMerge),
         Box::new(BilinearDemosaic),
         Box::new(WhiteBalance),
+        Box::new(GlobalTone),
     ]);
     let registry = registry.unwrap();
     let settings = settings(json!({
-        "preProcess": {}, "merge": {}, "demosaic": {}, "whiteBalance": {}
+        "preProcess": {}, "merge": {}, "demosaic": {}, "whiteBalance": {}, "tone": {}
     }));
     let pipeline = Pipeline::build(&registry, &settings).unwrap();
     assert!(pipeline.not_available().is_empty());

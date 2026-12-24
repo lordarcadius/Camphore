@@ -78,11 +78,11 @@ pub struct ToneParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(range(min = -3.0, max = 3.0), extend("default" = 0.0, "x-unit" = "EV"))]
     pub exposure_bias: Option<f64>,
-    /// Makes shadows brighter. 0 leaves them as they are, 1 is the strongest lift.
+    /// Makes shadows brighter. 0 leaves them as they are, 1 is the strongest lift: 2 EV for the deepest shadows, less for brighter ones.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(range(min = 0.0, max = 1.0), extend("default" = 0.0, "x-unit" = "none"))]
     pub shadow_lift: Option<f64>,
-    /// Compresses highlights before they clip. 0 clips them hard, 1 is the softest transition to white.
+    /// Compresses highlights before they clip. 0 clips them hard, 1 is the softest transition to white. It has an effect only if the exposure is raised.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(range(min = 0.0, max = 1.0), extend("default" = 0.0, "x-unit" = "none"))]
     pub highlight_rolloff: Option<f64>,

@@ -22,7 +22,11 @@ PRD 8.2 lists the stages and the kind of parameters they have, but not their nam
 - A value outside its range is moved to the nearest limit and reported, as PRD 17.3 asks.
 - A stage gets its schema with the task that gives it its first parameter. Until then its `params` can hold anything, and the tools list them as not checked. The simple `merge`, `demosaic` and `whiteBalance` of Phase 1 have no parameters. For the first two, those of PRD 8.2 belong to the versions of Phase 2. The temperature and tint offsets of `whiteBalance` need the white points of each lens (PRD 10.3), and the pack format has no place for them yet.
 
-**First schema: `tone`.** `exposureBias` from -3 to 3 EV, `shadowLift` from 0 to 1, and `highlightRolloff` from 0 to 1. All three have the default 0. The range of `exposureBias` is a choice, the PRD names none.
+**First schema: `tone`.** `exposureBias` from -3 to 3 EV, `shadowLift` from 0 to 1, and `highlightRolloff` from 0 to 1. All three have the default 0. The range of `exposureBias` is a choice, the PRD names none. So are these strengths:
+
+- All colors of a pixel get one factor, which depends on the brightest of them, so that their ratio stays.
+- `highlightRolloff`: from the knee at `1 - highlightRolloff / 2`, a Reinhard curve leads to 1. It ends where the raised exposure puts a clipped pixel, so clipped pixels stay white. It only takes back what the exposure adds: without a raised exposure it changes nothing, and a color above 1, which the color matrix can give, does not get darker.
+- `shadowLift`: a factor of `1 + 3 * shadowLift * (1 - y)^8` for the brightness `y`. That is at most 2 EV, for black.
 
 **Executor.** `core/camphore-pipeline` follows the sketch in PRD 24.5, with these differences:
 
@@ -61,4 +65,4 @@ Many frames in and one out, another kind of data, and another image size already
 
 - A profile with a wrong stage name or a wrong `tone` parameter is refused or corrected when it loads, not during a capture.
 - A stage that gets a schema later can make a profile invalid that loaded before. Until the first release that is fine, and the format stays `camphore.profile/1`. After it, a new schema needs a new major version or a migration (TUNE-013).
-- Local contrast and the curve, which PRD 8.2 also lists for `tone`, come with PIPE-011.
+- Local contrast and the curve, which PRD 8.2 also lists for `tone`, come with the rest of PIPE-011 in Phase 2.
