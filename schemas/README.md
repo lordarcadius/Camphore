@@ -5,7 +5,7 @@ JSON Schemas for device packs, profiles and looks.
 | File | Describes | Generated from |
 | --- | --- | --- |
 | `profile.schema.json` | `profile.json` in a tuning profile | `core/camphore-profile` |
-| `stages/<stage>.schema.json` | The `params` of one pipeline stage, with range, default, unit and description. Only `tone` exists so far. The `params` of the other stages are not checked. | `core/camphore-profile` |
+| `stages/<stage>.schema.json` | The `params` of one pipeline stage, with range, default, unit and description. Only `preProcess` and `tone` exist so far. The `params` of the other stages are not checked. | `core/camphore-profile` |
 | `device-pack/device.schema.json` | `device.json` in a device pack | `core/camphore-devicepack` |
 | `device-pack/capabilities.schema.json` | `capabilities.json` | `core/camphore-devicepack` |
 | `device-pack/lens.schema.json` | `lenses/<lens>.json` | `core/camphore-devicepack` |

@@ -1,7 +1,7 @@
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
-use crate::{Data, Kind, PipelineError};
+use crate::{Data, Kind, PipelineError, Shot};
 
 /// One step of the pipeline. The same input and parameters must always give the same output.
 pub trait Stage: Send + Sync {
@@ -11,7 +11,12 @@ pub trait Stage: Send + Sync {
     fn output(&self) -> Kind;
     /// How many pixels around a pixel the stage reads, for tiling.
     fn halo(&self, params: &Params) -> Result<usize, String>;
-    fn run(&self, input: Data, params: &Params) -> Result<Data, String>;
+    fn run(&self, context: &StageContext, input: Data, params: &Params) -> Result<Data, String>;
+}
+
+/// What a stage can read besides the image and its parameters.
+pub struct StageContext<'a> {
+    pub shot: &'a Shot,
 }
 
 /// The parameters of one stage after all layers. Those with a schema are always set.

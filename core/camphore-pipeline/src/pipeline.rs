@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use camphore_profile::Mode;
 use serde_json::{Map, Value};
 
-use crate::{Data, Params, PipelineError, Registry, Stage};
+use crate::{Data, Params, PipelineError, Registry, Shot, Stage, StageContext};
 
 /// The stages of one camera mode with their parameters, ready to run.
 pub struct Pipeline<'a> {
@@ -66,16 +66,17 @@ impl<'a> Pipeline<'a> {
     }
 
     /// Runs all stages. `Render` gets a copy of the output of each stage that is named in `capture`.
-    pub fn run(&self, input: Data, capture: &[&str]) -> Result<Render, PipelineError> {
+    pub fn run(&self, shot: &Shot, input: Data, capture: &[&str]) -> Result<Render, PipelineError> {
         if let Some((first, _)) = self.steps.first() {
             input.check(first.input()).map_err(PipelineError::Input)?;
         }
+        let context = StageContext { shot };
         let mut data = input;
         let mut stages = Vec::new();
         for (stage, params) in &self.steps {
             let id = stage.id();
             let start = Instant::now();
-            let output = stage.run(data, params);
+            let output = stage.run(&context, data, params);
             let time = start.elapsed();
             data = output
                 .and_then(|it| it.check(stage.output()).map(|()| it))

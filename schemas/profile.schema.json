@@ -14,6 +14,23 @@
       },
       "type": "object"
     },
+    "FixedStage_of_PreProcessParams": {
+      "additionalProperties": false,
+      "description": "A stage that always runs, because the next one cannot use its input.",
+      "properties": {
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PreProcessParams"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Look": {
       "additionalProperties": false,
       "properties": {
@@ -117,6 +134,25 @@
               "type": "null"
             }
           ]
+        }
+      },
+      "type": "object"
+    },
+    "PreProcessParams": {
+      "additionalProperties": false,
+      "description": "Parameters of the stage `preProcess`: from the numbers of the sensor to linear light.",
+      "properties": {
+        "defectThreshold": {
+          "default": 1.0,
+          "description": "Searches for broken pixels. A pixel counts as broken if it is brighter or darker than all its neighbors of the same color by more than this part of the range from black to white. 1 searches for none. Pixels that the phone or the device pack lists as broken are always corrected.",
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "none"
         }
       },
       "type": "object"
@@ -281,7 +317,7 @@
         "preProcess": {
           "anyOf": [
             {
-              "$ref": "#/$defs/FixedStage_of_Map_of_AnyValue"
+              "$ref": "#/$defs/FixedStage_of_PreProcessParams"
             },
             {
               "type": "null"

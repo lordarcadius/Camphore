@@ -34,9 +34,11 @@ PRD 8.2 lists the stages and the kind of parameters they have, but not their nam
 - **`run` returns** the image, the time of each stage and, for the stages that were asked for, a copy of their output.
 - **`output` is not a stage of the executor.** Encoders have an interface of their own in PRD 16.6 and come with PIPE-016. Until then, a profile that sets `output` has it in the list of missing stages.
 
-**What the interface cannot do yet.** The sketch gives each stage a `StageContext`. It is left out, because nothing exists yet to put into it. So a stage sees only the image and its parameters. These additions are known, and each comes with the task that needs it first:
+**What a stage can read.** The image, its parameters, and a `StageContext` as in the sketch. The context holds the data of the shot: the color filter pattern, the known defects, and the black level, white level, shading map and exposure of each frame.
 
-- The data of the shot: color filter pattern, black and white level, shading map and noise of each frame, white balance gains (PIPE-004, PIPE-005, PIPE-010). This is where the context comes back.
+**What the interface cannot do yet.** These additions are known, and each comes with the task that needs it first:
+
+- More data of the shot: the noise of each frame (PIPE-007, PIPE-009) and the white balance gains (PIPE-010).
 - Calibration from the device pack (PIPE-010).
 - The movement between frames, which `align` finds and `merge` needs (PIPE-006, PIPE-007).
 - The look of the camera mode, which the stage `color` needs (PIPE-012). Until then, the pipeline does not use it.

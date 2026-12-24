@@ -10,7 +10,7 @@ use crate::Warning;
 #[schemars(deny_unknown_fields)]
 pub struct Stages {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub pre_process: Option<FixedStage>,
+    pub pre_process: Option<FixedStage<PreProcessParams>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub align: Option<FixedStage>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -58,6 +58,17 @@ pub struct FixedStage<P = FreeParams> {
     pub params: Option<P>,
 }
 
+/// Parameters of the stage `preProcess`: from the numbers of the sensor to linear light.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+#[schemars(deny_unknown_fields)]
+pub struct PreProcessParams {
+    /// Searches for broken pixels. A pixel counts as broken if it is brighter or darker than all its neighbors of the same color by more than this part of the range from black to white. 1 searches for none. Pixels that the phone or the device pack lists as broken are always corrected.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 0.0, max = 1.0), extend("default" = 1.0, "x-unit" = "none"))]
+    pub defect_threshold: Option<f64>,
+}
+
 /// Parameters of the stage `tone`: exposure and tone curve.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -78,8 +89,14 @@ pub struct ToneParams {
 }
 
 /// The JSON Schemas of the stage parameters, as committed in `schemas/stages/`, by the name of the stage.
-pub fn stage_schemas() -> [(&'static str, Value); 1] {
-    [("tone", schemars::schema_for!(ToneParams).to_value())]
+pub fn stage_schemas() -> [(&'static str, Value); 2] {
+    [
+        (
+            "preProcess",
+            schemars::schema_for!(PreProcessParams).to_value(),
+        ),
+        ("tone", schemars::schema_for!(ToneParams).to_value()),
+    ]
 }
 
 impl Stages {

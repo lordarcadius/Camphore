@@ -4,7 +4,7 @@ Rust crates: scheduler, pipeline, profiles, device packs, DNG and the JNI bridge
 
 - `camphore-devicepack`: the model, JSON Schemas and loader of device packs, and the search for the pack of a phone. The app does not use it yet.
 - `camphore-jni`: the app builds it through the `cargoBuild` tasks in `app/build.gradle.kts`.
-- `camphore-pipeline`: the interface, registry and executor of the pipeline stages. It has no real stage, and the app does not use it yet.
+- `camphore-pipeline`: the interface, registry and executor of the pipeline stages. Its only stage so far is `preProcess`. The app does not use it yet.
 - `camphore-profile`: the model, JSON Schema and loader of `profile.json`. The app does not use it yet.
 
 Layout: [PRD 6.2](../docs/PRD.md#62-repository-layout).

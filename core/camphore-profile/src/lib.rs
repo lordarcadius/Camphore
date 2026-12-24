@@ -10,7 +10,9 @@ mod stages;
 
 pub use error::{ProfileError, Warning};
 pub use model::{Look, Mode, Modes, Profile, Requires, SCHEMA, Scope};
-pub use stages::{FixedStage, FreeParams, Stage, Stages, ToneParams, stage_schemas};
+pub use stages::{
+    FixedStage, FreeParams, PreProcessParams, Stage, Stages, ToneParams, stage_schemas,
+};
 
 use format::{Document, FormatVersion};
 

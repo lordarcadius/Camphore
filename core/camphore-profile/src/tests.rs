@@ -123,7 +123,7 @@ fn the_schema_and_the_loader_agree() {
             true,
             "a stage without a schema",
             with(
-                "/modes/photo/pipeline/preProcess",
+                "/modes/photo/pipeline/merge",
                 json!({ "params": { "a": [1] } }),
             ),
         ),

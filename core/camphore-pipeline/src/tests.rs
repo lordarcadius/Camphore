@@ -30,7 +30,7 @@ impl Stage for TestStage {
         Ok(0)
     }
 
-    fn run(&self, input: Data, params: &Params) -> Result<Data, String> {
+    fn run(&self, _: &StageContext, input: Data, params: &Params) -> Result<Data, String> {
         (self.run)(input, params)
     }
 }
@@ -115,6 +115,15 @@ fn burst() -> Data {
     }
 }
 
+/// The stages of these tests do not read it.
+fn shot() -> Shot {
+    Shot {
+        color_filter: ColorFilter::Rggb,
+        defects: vec![],
+        frames: vec![],
+    }
+}
+
 fn samples(data: &Data) -> &[f32] {
     &data.images[0].samples
 }
@@ -124,7 +133,7 @@ fn the_stages_run_in_order_with_the_settings_of_the_profile() {
     let registry = registry();
     let settings = settings(json!({ "tone": { "params": { "exposureBias": 1.0 } } }));
     let pipeline = Pipeline::build(&registry, &settings).unwrap();
-    let render = pipeline.run(burst(), &[]).unwrap();
+    let render = pipeline.run(&shot(), burst(), &[]).unwrap();
     assert_eq!(render.result.kind, Kind::CameraRgb);
     assert_eq!(samples(&render.result), [1.25, 1.25, 1.25, 1.5, 1.5, 1.5]);
     let ids: Vec<_> = render.stages.iter().map(|it| it.id).collect();
@@ -136,7 +145,7 @@ fn the_stages_run_in_order_with_the_settings_of_the_profile() {
 fn a_parameter_that_is_not_set_has_its_default() {
     let registry = registry();
     let pipeline = Pipeline::build(&registry, &Mode::default()).unwrap();
-    let render = pipeline.run(burst(), &[]).unwrap();
+    let render = pipeline.run(&shot(), burst(), &[]).unwrap();
     assert_eq!(samples(&render.result), [0.25, 0.25, 0.25, 0.5, 0.5, 0.5]);
 }
 
@@ -146,7 +155,9 @@ fn a_stage_that_is_switched_off_leaves_the_image_as_it_is() {
     let settings =
         settings(json!({ "tone": { "enabled": false, "params": { "exposureBias": 1.0 } } }));
     let pipeline = Pipeline::build(&registry, &settings).unwrap();
-    let render = pipeline.run(burst(), &["demosaic", "tone"]).unwrap();
+    let render = pipeline
+        .run(&shot(), burst(), &["demosaic", "tone"])
+        .unwrap();
     assert_eq!(render.stages.len(), 2);
     assert_eq!(render.stages[1].output.as_ref(), Some(&render.result));
 }
@@ -176,8 +187,8 @@ fn captured_outputs_do_not_change_the_result() {
             .map(|it| it.to_bits())
             .collect()
     };
-    let plain = pipeline.run(burst(), &[]).unwrap();
-    let captured = pipeline.run(burst(), &["merge", "tone"]).unwrap();
+    let plain = pipeline.run(&shot(), burst(), &[]).unwrap();
+    let captured = pipeline.run(&shot(), burst(), &["merge", "tone"]).unwrap();
     assert_eq!(bits(&plain), bits(&captured));
     let outputs: Vec<_> = captured
         .stages
@@ -203,7 +214,7 @@ fn settings_for_a_stage_that_does_not_exist_are_listed() {
     let nothing = Registry::new(vec![]).unwrap();
     let pipeline = Pipeline::build(&nothing, &Mode::default()).unwrap();
     assert!(pipeline.not_available().is_empty());
-    assert_eq!(pipeline.run(burst(), &[]).unwrap().result, burst());
+    assert_eq!(pipeline.run(&shot(), burst(), &[]).unwrap().result, burst());
 }
 
 #[test]
@@ -228,7 +239,7 @@ fn an_error_names_its_stage() {
         ]);
         let registry = registry.unwrap();
         let pipeline = Pipeline::build(&registry, &Mode::default()).unwrap();
-        let error = pipeline.run(burst(), &[]).unwrap_err();
+        let error = pipeline.run(&shot(), burst(), &[]).unwrap_err();
         assert_eq!(error.user_message(), "This photo could not be processed.");
         error.to_string()
     };
@@ -274,7 +285,7 @@ fn an_error_names_its_stage() {
 fn an_input_that_does_not_fit_is_refused() {
     let registry = registry();
     let pipeline = Pipeline::build(&registry, &Mode::default()).unwrap();
-    let error = |input| pipeline.run(input, &[]).unwrap_err().to_string();
+    let error = |input| pipeline.run(&shot(), input, &[]).unwrap_err().to_string();
     let mosaic = Data {
         kind: Kind::LinearMosaic,
         ..burst()
