@@ -41,9 +41,11 @@ These work today. CI runs the checks among them on `master` and on every pull re
 
 ```bash
 ./scripts/setup-kernel-tools.sh                          # once per PC, and when kernels/requirements.txt changes
+./scripts/check.sh                                       # format, lint, unit tests and schemas in one go, no device needed
 ./gradlew :app:assembleDebug                             # debug build, runs cargo-ndk, CMake and Halide too
 ./gradlew test                                           # Kotlin unit tests
 ./gradlew lintDebug                                      # Android lint
+./scripts/lint-kotlin.sh [--fix]                         # ktlint and detekt, --fix corrects the format
 ./gradlew :app:connectedDebugAndroidTest                 # tests on an attached arm64 device
 ./gradlew :camera:connectedDebugAndroidTest              # camera tests on an attached device or emulator
 ./gradlew :tools:camera-probe:connectedDebugAndroidTest  # Vulkan import test on an attached device or emulator
@@ -61,7 +63,6 @@ These are planned and do not exist yet. Move each one up when its task creates i
 
 | Command | Purpose |
 | --- | --- |
-| `./scripts/check.sh` | Format, lint, unit tests and schema validation in one go |
 | `cargo run -p camphore-cli -- render\|golden\|compare\|bench` | Desktop CLI |
 
 ## Hard rules
@@ -79,7 +80,7 @@ These are planned and do not exist yet. Move each one up when its task creates i
 ## Style
 
 - Rust: clean under rustfmt and clippy. `unsafe` only with a justification and a safety note.
-- Kotlin: clean under ktlint and detekt. State flows down, events flow up.
+- Kotlin: clean under ktlint and detekt. `detekt-baseline.xml` lists older findings, do not add new ones to it. State flows down, events flow up.
 - Comments only where the logic is not obvious, one line, about the code as it is now. No history in comments.
 - Larger functions get a short bullet summary above them instead of comments inside.
 - Commits: Conventional Commits, with requirement IDs and a DCO sign-off (`git commit -s`). No AI co-author or "generated with" lines in commits or PRs.

@@ -1,0 +1,30 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:StreamTests.kt$StreamTests$logical.isRear &amp;&amp; frames.all { it &gt;= 30 } &amp;&amp; offsets.isNotEmpty() &amp;&amp; offsets.median() &lt;= MAX_OFFSET_MS</ID>
+    <ID>ComplexCondition:StreamTests.kt$StreamTests$size.pixels &gt;= FULL_RESOLUTION_PIXELS &amp;&amp; level.first &lt; level.last &amp;&amp; exposure != null &amp;&amp; noise != null</ID>
+    <ID>CyclomaticComplexMethod:StreamTests.kt$StreamTests$private fun JsonObjectBuilder.holdRing(camera: CameraReport, route: Route): Pair&lt;Outcome, String&gt;</ID>
+    <ID>CyclomaticComplexMethod:StreamTests.kt$StreamTests$private fun processingOff(): Verdict</ID>
+    <ID>CyclomaticComplexMethod:StreamTests.kt$StreamTests$private fun rawMetadata(): Verdict</ID>
+    <ID>LargeClass:StreamTests.kt$StreamTests</ID>
+    <ID>LongMethod:StreamTests.kt$StreamTests$private fun JsonObjectBuilder.holdRing(camera: CameraReport, route: Route): Pair&lt;Outcome, String&gt;</ID>
+    <ID>LongMethod:StreamTests.kt$StreamTests$private fun rawMetadata(): Verdict</ID>
+    <ID>LongParameterList:CameraRig.kt$OpenCamera$( format: Int, size: StreamSize, physicalId: String? = route.physicalId, maximumResolution: Boolean = false, held: Int = 0, usage: Long? = if (format == ImageFormat.PRIVATE) HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE else null, onImage: (Image) -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:CameraRig.kt$Stream$( private val format: Int, val size: StreamSize, private val physicalId: String?, private val maximumResolution: Boolean, private val held: Int, usage: Long?, handler: Handler, private val onImage: (Image) -&gt; Unit, )</ID>
+    <ID>LongParameterList:MediaVerdicts.kt$( codec: TenBitCodec, size: String, timing: FrameTiming, seconds: Int, isHlg: Boolean?, isTenBit: Boolean?, )</ID>
+    <ID>LongParameterList:VulkanImport.kt$VulkanImport$( buffer: HardwareBuffer, isYuv: Boolean, points: FloatArray, shader: ByteArray, uintShader: ByteArray, info: Array&lt;String&gt;, )</ID>
+    <ID>SpreadOperator:StreamTests.kt$StreamTests$(*streams)</ID>
+    <ID>SwallowedException:CameraRig.kt$CameraRig$e: CameraAccessException</ID>
+    <ID>SwallowedException:CameraRig.kt$CameraRig$e: IllegalArgumentException</ID>
+    <ID>SwallowedException:CameraRig.kt$OpenCamera$e: IllegalArgumentException</ID>
+    <ID>TooGenericExceptionCaught:CapabilityReportReader.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:StreamTests.kt$StreamTests$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TenBitEncoder.kt$HlgRecorder$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TenBitEncoder.kt$HlgRecorder.Callback$e: Exception</ID>
+    <ID>TooManyFunctions:CameraRig.kt$OpenCamera</ID>
+    <ID>TooManyFunctions:CapabilityReportReader.kt$com.vipuljha.camphore.camera.CapabilityReportReader.kt</ID>
+    <ID>TooManyFunctions:StreamTests.kt$StreamTests</ID>
+    <ID>UnusedParameter:PixelMatchTest.kt$PixelMatchTest$y: Int</ID>
+  </CurrentIssues>
+</SmellBaseline>

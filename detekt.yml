@@ -1,0 +1,17 @@
+# Changes to the default configuration of detekt.
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+style:
+  # Image and camera code is full of measured and specified numbers.
+  MagicNumber:
+    active: false
+  # ktlint checks these three.
+  MaxLineLength:
+    active: false
+  NewLineAtEndOfFile:
+    active: false
+  WildcardImport:
+    active: false

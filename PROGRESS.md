@@ -7,18 +7,23 @@ This file says what is done, what is in progress and what comes next. It is the 
 | | |
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
-| In progress | TEST-001: ktlint and detekt |
-| Last finished | TEST-001, part 1: CI jobs for the Rust and Kotlin tests, lint, the probe build and the sign-off |
+| In progress | Nothing |
+| Last finished | TEST-001: CI builds, lints and tests all code |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
 ## Next steps
 
-In order, from PRD 24.4. Remove a step when it is done.
+In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others are Phase 1 work that needs no phone. The maintainer asked to go on with such work on 2026-12-24, its order is a proposal. Remove a step when it is done.
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
-2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
-3. **TEST-001, part 2:** ktlint and detekt, on a PC and in CI. Not in PRD 24.4. No phone needed.
+2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
+3. **SEC-001:** CI check that no built app has the `INTERNET` permission.
+4. **TEST-005, SEC-005:** `cargo-deny`, Gradle dependency verification and an SBOM in CI.
+5. **CAL-003:** `camphore-cli profile validate`.
+6. **DEV-003:** match a phone to its device pack, and the generic pack.
+7. **TUNE-003:** layered resolution of parameters (PRD 17.1).
+8. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
 
 ## How to update this file
 
@@ -119,7 +124,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 
 | Status | ID | Priority | Requirement | Epic |
 | --- | --- | --- | --- | --- |
-| part | TEST-001 | P0 | CI pipeline for build, lint, unit and schema checks. Also check that every commit has a DCO sign-off (PLAY-009). Left: ktlint and detekt. | E1.1 Build and CI |
+| done | TEST-001 | P0 | CI pipeline for build, lint, unit and schema checks. Also checks that every commit has a DCO sign-off (PLAY-009). The other checks of PRD 20.5 have their own rows: golden tests (TEST-002), licenses and advisories (TEST-005), fuzzing (TEST-006). | E1.1 Build and CI |
 | todo | TEST-002 | P0 | Golden test framework with metric tolerances | E1.1 Build and CI |
 | todo | TEST-003 | P0 | Camera simulator that replays recorded bursts | E1.1 Build and CI, E1.7 |
 | done | TEST-004 | P0 | Native library 16 KB alignment check in CI | E1.1 Build and CI |
@@ -492,6 +497,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | TEST-001, part 2: `scripts/lint-kotlin.sh` runs ktlint 2.0.0 and detekt 1.23.8, on a PC and in CI. All Kotlin files got the `intellij_idea` format of ktlint, and the compiled code does the same as before. `detekt-baseline.xml` holds the 24 older findings, nearly all in the probe. `scripts/check.sh` runs all checks that need no device. |
 | 2026-12-24 | TEST-001, part 1: CI now runs the Rust format, lint and tests (which also compare `schemas/` with the Rust types), the Kotlin tests, Android lint, the probe build and the build of all instrumented tests. `scripts/check-dco.sh` checks the sign-off of every new commit. How it picks the commits of a pull request is tested on a PC only, because the repo has had no pull request yet. |
 | 2026-12-24 | The maintainer accepted [ADR 0007](docs/adr/0007-profile-format-rules.md) (profile format) and [ADR 0008](docs/adr/0008-device-pack-format-rules.md) (device pack format). |
 | 2026-12-23 | DEV-001, DEV-002, LENS-001: new crate `core/camphore-devicepack` with the types, schemas and loader of a device pack, and `tools/camphore-cli` with `verify-pack`. Tested with an invented phone. No real pack exists yet (DEV-004). |

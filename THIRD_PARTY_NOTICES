@@ -4,8 +4,8 @@ Camphore uses the software below. Each part belongs to its authors and keeps
 its own license. Update this file in the same change that adds, removes or
 relicenses a dependency or a model.
 
-Exact versions are in gradle/libs.versions.toml, Cargo.lock and
-kernels/requirements.txt. For the full list of Gradle and Rust packages, run:
+Exact versions are in gradle/libs.versions.toml, Cargo.lock,
+kernels/requirements.txt and scripts/lint-kotlin.sh. For the full list of Gradle and Rust packages, run:
   ./gradlew :app:dependencies --configuration releaseRuntimeClasspath
   cargo tree -e normal --target aarch64-linux-android
 
@@ -125,6 +125,8 @@ Halide compiler (halide-bin)          MIT, includes LLVM under
                                       Apache-2.0 WITH LLVM-exception
 CMake                                 BSD-3-Clause, Python package Apache-2.0
 Ninja                                 Apache-2.0
+ktlint                                MIT
+detekt                                Apache-2.0
 unicode-ident                         (MIT OR Apache-2.0) AND Unicode-3.0
 Rust crates of camphore-profile and camphore-devicepack, which the app does
 not use yet:

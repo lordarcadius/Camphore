@@ -48,18 +48,20 @@ jobs:
         run: cargo test --locked --workspace
 
   kotlin:
-    name: Kotlin tests, Android lint and probe build
+    name: Kotlin format, lint, tests and probe build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the format and code with ktlint and detekt
+        run: ./scripts/lint-kotlin.sh
       - name: Install the NDK
         run: |
           version=$(sed -n 's/^ *ndkVersion = "\(.*\)"$/\1/p' app/build.gradle.kts)
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$version"
-      - name: Test and lint
+      - name: Test, and run Android lint
         run: ./gradlew test lintDebug
       - name: Build the camera probe and the instrumented tests
         run: ./gradlew :tools:camera-probe:assembleDebug :camera:assembleDebugAndroidTest :tools:camera-probe:assembleDebugAndroidTest

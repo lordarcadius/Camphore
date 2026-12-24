@@ -29,6 +29,11 @@ captures/
 /.kernel-tools/
 
 # --------------------------
+# ktlint and detekt
+# --------------------------
+/.lint-tools/
+
+# --------------------------
 # Android Studio / IntelliJ
 # --------------------------
 *.iml

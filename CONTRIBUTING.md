@@ -16,13 +16,11 @@ By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md). Report se
 The [README](README.md#build) lists what you need. Run these before you open a pull request. CI runs them too:
 
 ```bash
+./scripts/check.sh
 ./gradlew :app:assembleDebug
-./gradlew test
-./gradlew lintDebug
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
-cargo fmt --check
 ```
+
+If ktlint finds a wrong format, `./scripts/lint-kotlin.sh --fix` corrects it.
 
 The code rules are in [AGENTS.md](AGENTS.md#hard-rules). They are the same for people and agents.
 
