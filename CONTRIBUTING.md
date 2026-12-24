@@ -51,6 +51,9 @@ Before you add a library, tool or model:
 1. Check its license. Apache-2.0, MIT and BSD are fine. GPL is not. For any other license, ask in an issue first. For Rust crates, `cargo deny --locked --workspace check` finds the ones that [deny.toml](deny.toml) does not allow, and CI runs it.
 2. Add it to [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) in the same change, with its license.
 3. Check that it does not add the `INTERNET` permission, analytics or crash reporting.
+4. For a Gradle library or plugin, also when only its version changes, run `./scripts/update-dependency-checksums.sh` (it needs GNU sed, as on Linux) and commit the new `gradle/verification-metadata.xml`.
+
+Gradle compares every file it downloads with the checksums in that file. If the build or Android Studio stops with "Dependency verification failed" and you did not change a version, do not update the file. Open an issue with the name of the artifact.
 
 ## Pull requests
 
