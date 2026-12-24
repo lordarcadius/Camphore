@@ -18,7 +18,7 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **PIPE-004, PIPE-005, PIPE-010:** the first stages as CPU references: pre-process, simple demosaic, white balance and color matrix. Each brings its parameter schema (TUNE-002).
+3. **PIPE-004, PIPE-005, PIPE-010:** the first stages as CPU references: pre-process, a merge that takes the average (PRD 8.6), simple demosaic, white balance and color matrix. They extend the interface of [ADR 0010](docs/adr/0010-pipeline-stages.md) with the data of the shot. Each brings its parameter schema (TUNE-002).
 
 ## How to update this file
 

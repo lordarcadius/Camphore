@@ -39,9 +39,12 @@ PRD 8.2 lists the stages and the kind of parameters they have, but not their nam
 - The data of the shot: color filter pattern, black and white level, shading map and noise of each frame, white balance gains (PIPE-004, PIPE-005, PIPE-010). This is where the context comes back.
 - Calibration from the device pack (PIPE-010).
 - The movement between frames, which `align` finds and `merge` needs (PIPE-006, PIPE-007).
+- The look of the camera mode, which the stage `color` needs (PIPE-012). Until then, the pipeline does not use it.
 - A first pass over the whole image, for the global numbers of tone mapping, once stages work on tiles (PIPE-022).
 
 Many frames in and one out, another kind of data, and another image size already work.
+
+**Phase 1 needs a simple `merge`.** `preProcess` gives a burst and `demosaic` takes one image, so the registry needs a stage between them, also for a burst of one frame. PRD 8.6 allows a simple average. PIPE-007 replaces it with the robust merge.
 
 ## Alternatives
 
