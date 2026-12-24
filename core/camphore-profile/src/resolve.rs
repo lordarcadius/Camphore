@@ -1,8 +1,16 @@
 use serde_json::{Map, Value};
 
-use crate::Mode;
+use crate::{Mode, Stages};
 
 impl Mode {
+    /// The lowest layer: the default of every stage parameter that has a schema.
+    pub fn stage_defaults() -> Self {
+        Self {
+            pipeline: Some(Stages::defaults()),
+            look: None,
+        }
+    }
+
     /// The settings of one camera mode after all layers of PRD 17.1. The lowest layer comes first:
     /// stage defaults, the default profile of the device pack, the user's profile, the overrides of one shot.
     /// - A key that a layer does not set, or sets to `null`, keeps the value of the layer below.
@@ -48,7 +56,7 @@ mod tests {
     }
 
     fn params(params: Value) -> Value {
-        json!({ "pipeline": { "tone": { "params": params } } })
+        json!({ "pipeline": { "denoise": { "params": params } } })
     }
 
     #[test]
@@ -63,7 +71,7 @@ mod tests {
         let pack =
             json!({ "pipeline": { "denoise": { "params": { "luma": 0.4, "chroma": 0.6 } } } });
         let profile = json!({
-            "pipeline": { "denoise": { "params": { "luma": 0.2 } }, "grain": { "enabled": true } },
+            "pipeline": { "denoise": { "params": { "luma": 0.2 } }, "color": { "enabled": true } },
             "look": { "intensity": 0.9 },
         });
         let shot = json!({ "pipeline": { "detail": { "enabled": false } } });
@@ -73,7 +81,7 @@ mod tests {
                 "pipeline": {
                     "denoise": { "enabled": true, "params": { "luma": 0.2, "chroma": 0.6 } },
                     "detail": { "enabled": false, "params": { "texture": 0.5 } },
-                    "grain": { "enabled": true },
+                    "color": { "enabled": true },
                 },
                 "look": { "ref": "neutral", "intensity": 0.9 },
             })

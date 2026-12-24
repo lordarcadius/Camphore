@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::{env, fs};
 
 use serde_json::{Value, json};
@@ -6,10 +7,6 @@ use super::*;
 
 /// The example of PRD 17.2, with a complete hash.
 const EXAMPLE: &str = include_str!("../tests/data/natural-detail.json");
-const SCHEMA_FILE: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../schemas/profile.schema.json"
-);
 
 fn example() -> Value {
     serde_json::from_str(EXAMPLE).unwrap()
@@ -33,18 +30,24 @@ fn load(profile: &Value) -> Result<Loaded, ProfileError> {
     Profile::from_json(profile.to_string().as_bytes())
 }
 
-/// Run with `UPDATE_SCHEMAS=1` to write the file.
+/// Run with `UPDATE_SCHEMAS=1` to write the files.
 #[test]
-fn the_committed_schema_matches_the_types() {
-    if env::var_os("UPDATE_SCHEMAS").is_some() {
-        let text = serde_json::to_string_pretty(&json_schema()).unwrap();
-        fs::write(SCHEMA_FILE, text + "\n").unwrap();
+fn the_committed_schemas_match_the_types() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schemas");
+    let stages = stage_schemas().map(|(stage, it)| (format!("stages/{stage}.schema.json"), it));
+    let profile = ("profile.schema.json".to_owned(), json_schema());
+    for (name, schema) in stages.into_iter().chain([profile]) {
+        let file = folder.join(&name);
+        if env::var_os("UPDATE_SCHEMAS").is_some() {
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(&file, format!("{schema:#}\n")).unwrap();
+        }
+        let committed: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        assert!(
+            committed == schema,
+            "{name} is old. Run: UPDATE_SCHEMAS=1 cargo test -p camphore-profile"
+        );
     }
-    let committed: Value = serde_json::from_str(&fs::read_to_string(SCHEMA_FILE).unwrap()).unwrap();
-    assert!(
-        committed == json_schema(),
-        "schemas/profile.schema.json is old. Run: UPDATE_SCHEMAS=1 cargo test -p camphore-profile"
-    );
 }
 
 #[test]
@@ -116,6 +119,37 @@ fn the_schema_and_the_loader_agree() {
         (false, "no modes key", without("modes")),
         (false, "an unknown key", with("/extra", json!(1))),
         (false, "an unknown mode", with("/modes/panorama", json!({}))),
+        (
+            true,
+            "a stage without a schema",
+            with(
+                "/modes/photo/pipeline/preProcess",
+                json!({ "params": { "a": [1] } }),
+            ),
+        ),
+        (
+            true,
+            "a null parameter",
+            with("/modes/photo/pipeline/tone/params/shadowLift", json!(null)),
+        ),
+        (
+            false,
+            "an unknown stage",
+            with("/modes/photo/pipeline/sharpen", json!({})),
+        ),
+        (
+            false,
+            "an unknown parameter",
+            with("/modes/photo/pipeline/tone/params/lift", json!(0)),
+        ),
+        (
+            false,
+            "a stage that cannot be switched off",
+            with(
+                "/modes/photo/pipeline/preProcess",
+                json!({ "enabled": false }),
+            ),
+        ),
         (
             false,
             "an unknown key in a mode",
@@ -262,13 +296,86 @@ fn an_intensity_outside_its_range_is_clamped_and_reported() {
     }
 }
 
+/// The parameters of all stages that have a schema: stage, name and schema of the parameter.
+fn parameters() -> Vec<(&'static str, String, Value)> {
+    let mut found = Vec::new();
+    for (stage, schema) in stage_schemas() {
+        for (name, parameter) in schema["properties"].as_object().unwrap() {
+            found.push((stage, name.clone(), parameter.clone()));
+        }
+    }
+    found
+}
+
+#[test]
+fn every_parameter_has_a_range_a_default_a_unit_and_a_description() {
+    let defaults = serde_json::to_value(Mode::stage_defaults()).unwrap();
+    for (stage, name, parameter) in parameters() {
+        let number = |key: &str| {
+            parameter[key]
+                .as_f64()
+                .unwrap_or_else(|| panic!("{name}: {key}"))
+        };
+        let range = number("minimum")..=number("maximum");
+        assert!(range.contains(&number("default")), "{name}");
+        for key in ["x-unit", "description"] {
+            assert!(
+                parameter[key].as_str().is_some_and(|it| !it.is_empty()),
+                "{name}: {key}"
+            );
+        }
+        assert_eq!(
+            defaults["pipeline"][stage]["params"][&name],
+            parameter["default"]
+        );
+    }
+}
+
+#[test]
+fn a_parameter_outside_its_range_is_clamped_and_reported() {
+    let schema = jsonschema::validator_for(&json_schema()).unwrap();
+    for (stage, name, parameter) in parameters() {
+        for (limit, step) in [("minimum", -0.5), ("maximum", 0.5)] {
+            let to = parameter[limit].as_f64().unwrap();
+            let from = to + step;
+            let mode = |value| json!({ "night": { "pipeline": { stage: { "params": { &name: value } } } } });
+            let profile = with("/modes", mode(from));
+            assert!(!schema.is_valid(&profile));
+            let loaded = load(&profile).unwrap();
+            let key = format!("modes.night.pipeline.{stage}.params.{name}");
+            assert_eq!(loaded.warnings, [Warning::Clamped { key, from, to }]);
+            assert_eq!(
+                serde_json::to_value(loaded.profile.modes).unwrap(),
+                mode(to)
+            );
+        }
+    }
+}
+
+#[test]
+fn parameters_without_a_schema_are_listed() {
+    let loaded = load(&example()).unwrap();
+    let expected = [
+        "modes.photo.pipeline.denoise.params",
+        "modes.photo.pipeline.detail.params",
+    ];
+    assert_eq!(loaded.not_checked, expected);
+    let switched_off = with(
+        "/modes/photo/pipeline",
+        json!({ "denoise": { "enabled": false } }),
+    );
+    assert!(load(&switched_off).unwrap().not_checked.is_empty());
+}
+
 #[test]
 fn a_newer_minor_version_loads_with_warnings() {
     let mut profile = with("/schema", json!("camphore.profile/1.7"));
     profile["modes"]["photo"]["pipeline"]["tone"]["extra"] = json!({ "a": 1 });
+    profile["modes"]["photo"]["pipeline"]["sharpen"] = json!({ "enabled": true });
     let loaded = load(&profile).unwrap();
     let expected = [
         Warning::NewerVersion("camphore.profile/1.7".to_owned()),
+        Warning::UnknownKey("modes.photo.pipeline.sharpen".to_owned()),
         Warning::UnknownKey("modes.photo.pipeline.tone.extra".to_owned()),
     ];
     assert_eq!(loaded.warnings, expected);

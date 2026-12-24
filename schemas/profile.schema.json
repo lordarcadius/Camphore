@@ -1,5 +1,19 @@
 {
   "$defs": {
+    "FixedStage_of_Map_of_AnyValue": {
+      "additionalProperties": false,
+      "description": "A stage that always runs, because the next one cannot use its input.",
+      "properties": {
+        "params": {
+          "additionalProperties": true,
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Look": {
       "additionalProperties": false,
       "properties": {
@@ -38,13 +52,13 @@
           ]
         },
         "pipeline": {
-          "additionalProperties": {
-            "$ref": "#/$defs/Stage"
-          },
-          "description": "Pipeline stages by name.",
-          "type": [
-            "object",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stages"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       },
@@ -127,8 +141,9 @@
       ],
       "type": "string"
     },
-    "Stage": {
+    "Stage_of_Map_of_AnyValue": {
       "additionalProperties": false,
+      "description": "A stage that can be switched off.",
       "properties": {
         "enabled": {
           "type": [
@@ -138,11 +153,203 @@
         },
         "params": {
           "additionalProperties": true,
-          "description": "Parameters of the stage. This schema does not check them.",
           "type": [
             "object",
             "null"
           ]
+        }
+      },
+      "type": "object"
+    },
+    "Stage_of_ToneParams": {
+      "additionalProperties": false,
+      "description": "A stage that can be switched off.",
+      "properties": {
+        "enabled": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToneParams"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Stages": {
+      "additionalProperties": false,
+      "description": "Settings of the pipeline stages (PRD 8.2). A stage that is not set keeps the settings of the layer below.",
+      "properties": {
+        "align": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixedStage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "demosaic": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixedStage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "denoise": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lensCorrection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "merge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixedStage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixedStage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "portrait": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preProcess": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixedStage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tone": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stage_of_ToneParams"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "whiteBalance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixedStage_of_Map_of_AnyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ToneParams": {
+      "additionalProperties": false,
+      "description": "Parameters of the stage `tone`: exposure and tone curve.",
+      "properties": {
+        "exposureBias": {
+          "default": 0.0,
+          "description": "Makes the whole image brighter or darker before the tone curve.",
+          "format": "double",
+          "maximum": 3.0,
+          "minimum": -3.0,
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "EV"
+        },
+        "highlightRolloff": {
+          "default": 0.0,
+          "description": "Compresses highlights before they clip. 0 clips them hard, 1 is the softest transition to white.",
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "none"
+        },
+        "shadowLift": {
+          "default": 0.0,
+          "description": "Makes shadows brighter. 0 leaves them as they are, 1 is the strongest lift.",
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "none"
         }
       },
       "type": "object"

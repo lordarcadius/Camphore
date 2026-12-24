@@ -8,8 +8,8 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | DEV-003: matching a phone to its device pack |
-| Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
+| Last finished | TUNE-002, first part: parameter schema of the stage `tone` |
+| Waiting on the maintainer | [ADR 0010](docs/adr/0010-pipeline-stages.md) (names, parameters and bypass of the pipeline stages) needs a yes or no. OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
 ## Next steps
@@ -18,7 +18,8 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
+3. **PIPE-001:** stage registry and graph executor.
+4. **PIPE-004, PIPE-005, PIPE-010:** the first stages as CPU references: pre-process, simple demosaic, white balance and color matrix. Each brings its parameter schema (TUNE-002).
 
 ## How to update this file
 
@@ -152,9 +153,9 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | done | DEV-002 | P0 | Rust loader and validator, and `camphore-cli verify-pack`. Files without a format are listed as not checked. | E1.5 Data formats |
 | done | DEV-003 | P0 | Matching by model strings and camera fingerprint, plus the generic pack in `devices/generic`, which has no profile yet. Rules in [ADR 0009](docs/adr/0009-matching-a-phone-to-its-pack.md). The app uses it with CAP-002. | E1.5 Data formats |
 | todo | DEV-004 | P0 | OnePlus 13 pack: draft in Phase 1 (probe data), calibrated in Phase 3, verified in Phase 6 (Phase 1, 3, 6) | E1.5 Data formats, E3.7, E6.3 |
-| done | TUNE-001 | P0 | Profile data model and JSON Schemas generated from Rust types. Stage names and `params` are not checked until TUNE-002. | E1.5 Data formats |
-| todo | TUNE-002 | P0 | Per-stage parameter schemas with ranges, defaults, units and descriptions (Phase 1 to 2) | E1.5 Data formats, E2.8 |
-| done | TUNE-003 | P0 | Layered resolution as in 17.1. The caller gives the layers. The stage defaults come with TUNE-002, and the app uses it with PIPE-001. | E1.5 Data formats |
+| done | TUNE-001 | P0 | Profile data model and JSON Schemas generated from Rust types. | E1.5 Data formats |
+| part | TUNE-002 | P0 | Per-stage parameter schemas with ranges, defaults, units and descriptions (Phase 1 to 2). Done: `tone`, and the names of all stages. Left: the other stages, each with the task that builds it. Their `params` are listed as not checked. | E1.5 Data formats, E2.8 |
+| done | TUNE-003 | P0 | Layered resolution as in 17.1. The caller gives the layers. `Mode::stage_defaults` is the lowest one. The app does not use it yet. | E1.5 Data formats |
 | todo | UI-001 | P0 | Camera screen layout, gestures and aspect ratios | E1.6 UI shell |
 | todo | UI-002 | P0 | Design tokens module and theming | E1.6 UI shell |
 | todo | UI-003 | P0 | Motion system with shared specs | E1.6 UI shell |
@@ -164,7 +165,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | UI-007 | P0 | Basic settings | E1.6 UI shell |
 | todo | UI-018 | P0 | Macrobenchmark jank tests in CI (Phase 1 onward) | E1.6 UI shell |
 | todo | CAL-002 | P0 | `camphore-cli render` from DNG bursts, matching on-device output within tolerance | E1.7 Tooling |
-| done | CAL-003 | P0 | `camphore-cli verify-pack` and profile validation. Stage names and `params` are listed as not checked until TUNE-002, and `.camprofile` archives come with TUNE-004. | E1.7 Tooling |
+| done | CAL-003 | P0 | `camphore-cli verify-pack` and profile validation. Parameters without a schema are listed as not checked (TUNE-002), and `.camprofile` archives come with TUNE-004. | E1.7 Tooling |
 | todo | CAL-004 | P0 | Bench harness with stage timings and thermal logging | E1.7 Tooling |
 | todo | PRO-010 | P0 | EXIF and XMP metadata with profile and device-pack IDs, and a privacy setting | E1.8 Security, Play and metadata |
 | done | SEC-001 | P0 | No `INTERNET` permission in v1.0, enforced by a CI check on the merged manifest | E1.8 Security, Play and metadata |
@@ -492,6 +493,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | TUNE-002, first part: a profile accepts only the stages of PRD 8.2. The parameters of `tone` have a schema in `schemas/stages/`, and values outside their range are clamped. Proposed [ADR 0010](docs/adr/0010-pipeline-stages.md). |
 | 2026-12-24 | DEV-003: [ADR 0009](docs/adr/0009-matching-a-phone-to-its-pack.md) accepted, with the details of the camera fingerprint added. `Phone` and `Packs` in `core/camphore-devicepack` find the pack of a phone from its capability report. A Rust test checks all packs in `devices/`. Tried only with an invented phone. |
 | 2026-12-24 | SEC-005: the maintainer synced the project in Android Studio with the checksums on and reported no problem. |
 | 2026-12-24 | DEV-003: proposed [ADR 0009](docs/adr/0009-matching-a-phone-to-its-pack.md). No code yet. |

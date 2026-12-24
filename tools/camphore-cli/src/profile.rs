@@ -32,13 +32,7 @@ pub fn validate(file: &Path) -> Result<Report, String> {
                 .iter()
                 .map(|it| note(it.to_string()))
                 .collect();
-            report.not_checked = loaded
-                .profile
-                .modes
-                .iter()
-                .filter(|(_, mode)| mode.pipeline.is_some())
-                .map(|(mode, _)| format!("modes.{mode}.pipeline"))
-                .collect();
+            report.not_checked = loaded.not_checked;
         }
         Err(error) => report.problems.push(note(error.to_string())),
     }

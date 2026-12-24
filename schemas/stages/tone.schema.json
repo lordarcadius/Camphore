@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Parameters of the stage `tone`: exposure and tone curve.",
+  "properties": {
+    "exposureBias": {
+      "default": 0.0,
+      "description": "Makes the whole image brighter or darker before the tone curve.",
+      "format": "double",
+      "maximum": 3.0,
+      "minimum": -3.0,
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "EV"
+    },
+    "highlightRolloff": {
+      "default": 0.0,
+      "description": "Compresses highlights before they clip. 0 clips them hard, 1 is the softest transition to white.",
+      "format": "double",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "none"
+    },
+    "shadowLift": {
+      "default": 0.0,
+      "description": "Makes shadows brighter. 0 leaves them as they are, 1 is the strongest lift.",
+      "format": "double",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "none"
+    }
+  },
+  "title": "ToneParams",
+  "type": "object"
+}

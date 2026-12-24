@@ -42,7 +42,7 @@ pub struct DevicePack {
 pub struct Loaded {
     pub pack: DevicePack,
     pub warnings: Vec<Note>,
-    /// Files that belong in a pack but have no format yet.
+    /// Files that belong in a pack but have no format yet, and parameters in its profiles that have no schema yet.
     pub not_checked: Vec<String>,
 }
 
@@ -68,7 +68,6 @@ impl DevicePack {
         let mut lenses = BTreeMap::new();
         let mut color = BTreeMap::new();
         let mut profiles = BTreeMap::new();
-        let mut not_checked = Vec::new();
 
         for path in files.keys() {
             if is_generic && !is_generic_file(path) {
@@ -91,7 +90,7 @@ impl DevicePack {
                     if let Some(lens) = lens {
                         reader.require_lens(path, lens);
                     }
-                    not_checked.push(path.clone());
+                    reader.not_checked.push(path.clone());
                 }
                 PathKind::Unknown => reader.unknown(path, "a pack has no such file".to_owned()),
             }
@@ -131,7 +130,7 @@ impl DevicePack {
                     profiles,
                 },
                 warnings: reader.warnings,
-                not_checked,
+                not_checked: reader.not_checked,
             }),
             _ => Err(DevicePackError::Invalid(reader.problems)),
         }
@@ -188,6 +187,7 @@ struct Reader<'a> {
     is_newer: bool,
     problems: Vec<Note>,
     warnings: Vec<Note>,
+    not_checked: Vec<String>,
 }
 
 impl<'a> Reader<'a> {
@@ -197,6 +197,7 @@ impl<'a> Reader<'a> {
             is_newer,
             problems: Vec::new(),
             warnings: Vec::new(),
+            not_checked: Vec::new(),
         }
     }
 
@@ -257,6 +258,9 @@ impl<'a> Reader<'a> {
                     file: file.clone(),
                     message,
                 }));
+                let paths = loaded.not_checked.iter();
+                self.not_checked
+                    .extend(paths.map(|it| format!("{path}: {it}")));
                 Some(loaded.profile)
             }
             Err(error) => {

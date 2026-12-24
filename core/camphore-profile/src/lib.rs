@@ -1,15 +1,16 @@
 //! Tuning profiles: the data model of `profile.json`, its JSON Schema and its loader (PRD 17).
 //!
-//! The names and parameters of pipeline stages are kept as they are and not checked. That needs
-//! the stage schemas (TUNE-002).
+//! A stage has checked parameters if it has a schema in `schemas/stages/`. The loader lists the others as not checked.
 
 mod error;
 pub mod format;
 mod model;
 mod resolve;
+mod stages;
 
 pub use error::{ProfileError, Warning};
-pub use model::{Look, Mode, Modes, Profile, Requires, SCHEMA, Scope, Stage};
+pub use model::{Look, Mode, Modes, Profile, Requires, SCHEMA, Scope};
+pub use stages::{FixedStage, FreeParams, Stage, Stages, ToneParams, stage_schemas};
 
 use format::{Document, FormatVersion};
 
@@ -17,13 +18,15 @@ use format::{Document, FormatVersion};
 pub struct Loaded {
     pub profile: Profile,
     pub warnings: Vec<Warning>,
+    /// Paths of the parameters that have no schema yet.
+    pub not_checked: Vec<String>,
 }
 
 impl Profile {
     /// Reads `profile.json`.
     /// - An unknown key is an error, but only a warning in a file with a newer minor version.
     /// - A repeated key is an error.
-    /// - A look intensity outside its range is moved to the nearest limit and reported.
+    /// - A number outside its range is moved to the nearest limit and reported.
     /// - Keys that are not set stay `None`, so that layers can be merged later.
     pub fn from_json(bytes: &[u8]) -> Result<Loaded, ProfileError> {
         let file = Document::parse(bytes).map_err(ProfileError::Invalid)?;
@@ -49,7 +52,11 @@ impl Profile {
             return Err(ProfileError::Invalid(format!("unknown keys: {keys}")));
         }
         warnings.extend(profile.clamp());
-        Ok(Loaded { profile, warnings })
+        Ok(Loaded {
+            not_checked: profile.not_checked(),
+            profile,
+            warnings,
+        })
     }
 
     pub fn to_json(&self) -> String {

@@ -2,10 +2,9 @@ use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
 
 use crate::format::{HASH, SLUG, VERSION, is_hash, is_slug, is_version};
-use crate::{ProfileError, Warning};
+use crate::{ProfileError, Stages, Warning};
 
 /// The value of `schema` in the files this version writes.
 pub const SCHEMA: &str = "camphore.profile/1";
@@ -82,22 +81,10 @@ pub struct Modes {
 #[serde(rename_all = "camelCase")]
 #[schemars(deny_unknown_fields)]
 pub struct Mode {
-    /// Pipeline stages by name.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub pipeline: Option<BTreeMap<String, Stage>>,
+    pub pipeline: Option<Stages>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub look: Option<Look>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-#[schemars(deny_unknown_fields)]
-pub struct Stage {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-    /// Parameters of the stage. This schema does not check them.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub params: Option<Map<String, Value>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -174,6 +161,9 @@ impl Profile {
     pub(crate) fn clamp(&mut self) -> Vec<Warning> {
         let mut warnings = Vec::new();
         for (name, mode) in self.modes.iter_mut() {
+            if let Some(stages) = &mut mode.pipeline {
+                warnings.extend(stages.clamp(&format!("modes.{name}.pipeline")));
+            }
             let Some(intensity) = mode.look.as_mut().and_then(|it| it.intensity.as_mut()) else {
                 continue;
             };
@@ -187,5 +177,15 @@ impl Profile {
             }
         }
         warnings
+    }
+
+    pub(crate) fn not_checked(&self) -> Vec<String> {
+        let stages = self
+            .modes
+            .iter()
+            .filter_map(|(name, mode)| Some((name, mode.pipeline.as_ref()?)));
+        stages
+            .flat_map(|(name, stages)| stages.not_checked(&format!("modes.{name}.pipeline")))
+            .collect()
     }
 }

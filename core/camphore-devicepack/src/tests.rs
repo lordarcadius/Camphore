@@ -375,6 +375,16 @@ fn a_file_without_a_format_is_listed_as_not_checked() {
 }
 
 #[test]
+fn a_parameter_without_a_schema_is_listed_as_not_checked() {
+    let mode = json!({ "pipeline": { "denoise": { "params": { "a": 1 } } } });
+    let loaded = DevicePack::load(ID, &with(PROFILE, "/modes/night", mode)).unwrap();
+    assert_eq!(
+        loaded.not_checked,
+        [format!("{PROFILE}: modes.night.pipeline.denoise.params")]
+    );
+}
+
+#[test]
 fn a_newer_minor_version_turns_unknown_content_into_warnings() {
     let mut files = with(DEVICE, "/schema", json!("camphore.device-pack/1.2"));
     files.insert("new.json".to_owned(), Vec::new());

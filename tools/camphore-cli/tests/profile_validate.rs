@@ -20,7 +20,9 @@ fn file(name: &str, text: &str) -> String {
 
 #[test]
 fn a_valid_profile_exits_with_0_and_says_what_was_not_checked() {
-    let text = "not checked, no format yet: modes.photo.pipeline\nnatural-detail.json: valid\n";
+    let text = "not checked, no format yet: modes.photo.pipeline.denoise.params\n\
+                not checked, no format yet: modes.photo.pipeline.detail.params\n\
+                natural-detail.json: valid\n";
     assert_eq!(run(&["profile", "validate", EXAMPLE]), (0, text.to_owned()));
 }
 
