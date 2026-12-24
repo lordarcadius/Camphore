@@ -13,7 +13,7 @@ By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md). Report se
 
 ## Build and check
 
-The [README](README.md#build) lists what you need. Run these before you open a pull request:
+The [README](README.md#build) lists what you need. Run these before you open a pull request. CI runs them too:
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -42,7 +42,7 @@ Every commit needs a sign-off. It says that you wrote the change, or have the ri
 git commit -s
 ```
 
-This adds a `Signed-off-by` line with the name and email from your git settings. Both become public. To add it to commits you already made on your branch, run `git rebase --signoff master`.
+This adds a `Signed-off-by` line with the name and email from your git settings. Both become public. CI checks that every commit has the sign-off of its author. To add it to commits you already made on your branch, run `git rebase --signoff master`.
 
 Do not copy proprietary code, and do not submit code written from it. Use published methods, and link the paper or source in the pull request.
 

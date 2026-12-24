@@ -7,8 +7,8 @@ This file says what is done, what is in progress and what comes next. It is the 
 | | |
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
-| In progress | Nothing |
-| Last finished | DEV-002: the device pack loader and `camphore-cli verify-pack` |
+| In progress | TEST-001: ktlint and detekt |
+| Last finished | TEST-001, part 1: CI jobs for the Rust and Kotlin tests, lint, the probe build and the sign-off |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
@@ -18,7 +18,7 @@ In order, from PRD 24.4. Remove a step when it is done.
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the OnePlus 13 to run.
-3. **TEST-001:** CI jobs for the Rust tests, clippy and rustfmt, the Kotlin unit tests and lint, and the DCO check. Not in PRD 24.4, but nothing in CI protects the committed schemas yet. No phone needed.
+3. **TEST-001, part 2:** ktlint and detekt, on a PC and in CI. Not in PRD 24.4. No phone needed.
 
 ## How to update this file
 
@@ -119,7 +119,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 
 | Status | ID | Priority | Requirement | Epic |
 | --- | --- | --- | --- | --- |
-| todo | TEST-001 | P0 | CI pipeline for build, lint, unit and schema checks. Also check that every commit has a DCO sign-off (PLAY-009). | E1.1 Build and CI |
+| part | TEST-001 | P0 | CI pipeline for build, lint, unit and schema checks. Also check that every commit has a DCO sign-off (PLAY-009). Left: ktlint and detekt. | E1.1 Build and CI |
 | todo | TEST-002 | P0 | Golden test framework with metric tolerances | E1.1 Build and CI |
 | todo | TEST-003 | P0 | Camera simulator that replays recorded bursts | E1.1 Build and CI, E1.7 |
 | done | TEST-004 | P0 | Native library 16 KB alignment check in CI | E1.1 Build and CI |
@@ -492,6 +492,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | TEST-001, part 1: CI now runs the Rust format, lint and tests (which also compare `schemas/` with the Rust types), the Kotlin tests, Android lint, the probe build and the build of all instrumented tests. `scripts/check-dco.sh` checks the sign-off of every new commit. How it picks the commits of a pull request is tested on a PC only, because the repo has had no pull request yet. |
 | 2026-12-24 | The maintainer accepted [ADR 0007](docs/adr/0007-profile-format-rules.md) (profile format) and [ADR 0008](docs/adr/0008-device-pack-format-rules.md) (device pack format). |
 | 2026-12-23 | DEV-001, DEV-002, LENS-001: new crate `core/camphore-devicepack` with the types, schemas and loader of a device pack, and `tools/camphore-cli` with `verify-pack`. Tested with an invented phone. No real pack exists yet (DEV-004). |
 | 2026-12-23 | TUNE-001: new crate `core/camphore-profile` with the model of `profile.json`, its loader and the generated `schemas/profile.schema.json`. The app does not use it yet. CI does not run `cargo test` yet (TEST-001), so the check of the committed schema runs only on a PC. |

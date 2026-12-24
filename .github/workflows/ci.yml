@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  page-size:
-    name: 16 KB page alignment
+  app:
+    name: App build and 16 KB page alignment
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -27,3 +27,54 @@ jobs:
         run: ./scripts/setup-kernel-tools.sh
       - name: Build the app and check its native libraries
         run: ./scripts/check-16kb.sh
+      - name: Build the instrumented tests of the app
+        run: ./gradlew :app:assembleDebugAndroidTest
+
+  rust:
+    name: Rust format, lint and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Halide, CMake and Ninja
+        run: ./scripts/setup-kernel-tools.sh
+      - name: Check the format
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Test, and compare schemas/ with the Rust types
+        run: cargo test --locked --workspace
+
+  kotlin:
+    name: Kotlin tests, Android lint and probe build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the NDK
+        run: |
+          version=$(sed -n 's/^ *ndkVersion = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$version"
+      - name: Test and lint
+        run: ./gradlew test lintDebug
+      - name: Build the camera probe and the instrumented tests
+        run: ./gradlew :tools:camera-probe:assembleDebug :camera:assembleDebugAndroidTest :tools:camera-probe:assembleDebugAndroidTest
+
+  dco:
+    name: Commit sign-off
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check that every commit is signed off
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: ./scripts/check-dco.sh "$BASE" "$HEAD"

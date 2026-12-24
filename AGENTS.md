@@ -37,7 +37,7 @@ The PRD is about 2,000 lines. Do not read it whole for one task. List the sectio
 
 ## Commands
 
-These work today:
+These work today. CI runs the checks among them on `master` and on every pull request, except the ones that need a device:
 
 ```bash
 ./scripts/setup-kernel-tools.sh                          # once per PC, and when kernels/requirements.txt changes
@@ -53,7 +53,8 @@ UPDATE_SCHEMAS=1 cargo test --workspace                  # writes schemas/ after
 cargo run -p camphore-cli -- verify-pack <folder>        # checks a device pack, --json for scripts
 cargo clippy --workspace --all-targets -- -D warnings    # Rust lint
 cargo fmt --check                                        # Rust format
-./scripts/check-16kb.sh                                  # builds both APKs, checks 16 KB alignment (TEST-004), runs in CI
+./scripts/check-16kb.sh                                  # builds both APKs, checks 16 KB alignment (TEST-004)
+./scripts/check-dco.sh origin/master HEAD                # checks the sign-off of commits that are not pushed yet
 ```
 
 These are planned and do not exist yet. Move each one up when its task creates it.
