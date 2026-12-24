@@ -9,7 +9,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
 | Last finished | TUNE-003: layered resolution of parameters |
-| Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
+| Waiting on the maintainer | [ADR 0009](docs/adr/0009-matching-a-phone-to-its-pack.md) (how a phone finds its device pack) needs a yes or no. OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
 ## Next steps
@@ -18,7 +18,7 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **DEV-003:** match a phone to its device pack, and the generic pack.
+3. **DEV-003:** match a phone to its device pack, and the generic pack. Waits for [ADR 0009](docs/adr/0009-matching-a-phone-to-its-pack.md).
 4. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
 
 ## How to update this file
@@ -151,7 +151,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | part | LENS-001 | P0 | Multi-lens model in the device-pack schema. Done: camera IDs, zoom ratio and color per lens. Left: the measured values of PRD 11.4 (CAL-009, CAL-010). | E1.5 Data formats |
 | part | DEV-001 | P0 | JSON Schemas for pack files, versioned. Done: `device.json`, `capabilities.json`, `lenses/`, `calibration/color/` and profiles. Left: the other files of PRD 16.1, each with the task that needs it. | E1.5 Data formats |
 | done | DEV-002 | P0 | Rust loader and validator, and `camphore-cli verify-pack`. Files without a format are listed as not checked. | E1.5 Data formats |
-| todo | DEV-003 | P0 | Matching by model strings and camera fingerprint, plus the generic pack | E1.5 Data formats |
+| blocked | DEV-003 | P0 | Matching by model strings and camera fingerprint, plus the generic pack. Waits for the maintainer's answer to [ADR 0009](docs/adr/0009-matching-a-phone-to-its-pack.md). | E1.5 Data formats |
 | todo | DEV-004 | P0 | OnePlus 13 pack: draft in Phase 1 (probe data), calibrated in Phase 3, verified in Phase 6 (Phase 1, 3, 6) | E1.5 Data formats, E3.7, E6.3 |
 | done | TUNE-001 | P0 | Profile data model and JSON Schemas generated from Rust types. Stage names and `params` are not checked until TUNE-002. | E1.5 Data formats |
 | todo | TUNE-002 | P0 | Per-stage parameter schemas with ranges, defaults, units and descriptions (Phase 1 to 2) | E1.5 Data formats, E2.8 |
@@ -493,6 +493,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | DEV-003: proposed [ADR 0009](docs/adr/0009-matching-a-phone-to-its-pack.md). No code yet. |
 | 2026-12-24 | TUNE-003: `Mode::resolve` in `core/camphore-profile` merges the settings of one camera mode from all layers of PRD 17.1. |
 | 2026-12-24 | CAL-003: `camphore-cli profile validate` checks a `profile.json`. Output and exit codes are the same as for `verify-pack`. |
 | 2026-12-24 | SEC-005, part 3: `app/gradle.lockfile` lists the libraries that ship in the app. A CI job makes an SBOM (CycloneDX) from it and from `Cargo.lock` with `syft`, and keeps it as the artifact `sbom` of the run. The SBOM also names crates that only tools and tests use. |
