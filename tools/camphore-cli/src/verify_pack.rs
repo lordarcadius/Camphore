@@ -1,12 +1,12 @@
 use std::fs;
 use std::path::Path;
-use std::process::ExitCode;
 
 use camphore_devicepack::{DevicePack, DevicePackError, Files, Note};
-use serde_json::{Value, json};
 
-/// Checks the device pack in `folder` and prints the result.
-pub fn run(folder: &Path, as_json: bool) -> Result<ExitCode, String> {
+use crate::report::Report;
+
+/// Checks the device pack in `folder`.
+pub fn run(folder: &Path) -> Result<Report, String> {
     let cannot_read = |error: std::io::Error| format!("Cannot read {}: {error}", folder.display());
     let name = folder.canonicalize().map_err(cannot_read)?;
     let name = name.file_name().unwrap_or_default().to_string_lossy();
@@ -28,34 +28,12 @@ pub fn run(folder: &Path, as_json: bool) -> Result<ExitCode, String> {
         }),
     }
 
-    if as_json {
-        let list = |notes: &[Note]| -> Value {
-            notes
-                .iter()
-                .map(|it| json!({ "file": it.file, "message": it.message }))
-                .collect()
-        };
-        let result = json!({
-            "valid": problems.is_empty(),
-            "problems": list(&problems),
-            "warnings": list(&warnings),
-            "notChecked": not_checked,
-        });
-        println!("{result:#}");
-    } else {
-        problems.iter().for_each(|it| println!("error: {it}"));
-        warnings.iter().for_each(|it| println!("warning: {it}"));
-        not_checked
-            .iter()
-            .for_each(|it| println!("not checked, no format yet: {it}"));
-        let result = if problems.is_empty() {
-            "valid"
-        } else {
-            "not valid"
-        };
-        println!("{name}: {result}");
-    }
-    Ok(ExitCode::from(u8::from(!problems.is_empty())))
+    Ok(Report {
+        name: name.into_owned(),
+        problems,
+        warnings,
+        not_checked,
+    })
 }
 
 /// Reads every file below `folder`. A symbolic link is a problem, because it can lead out of the pack.

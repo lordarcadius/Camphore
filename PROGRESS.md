@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | SEC-005: lockfiles, checksums, `cargo-deny` and an SBOM |
+| Last finished | CAL-003: `camphore-cli profile validate` |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
@@ -18,10 +18,9 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **CAL-003:** `camphore-cli profile validate`.
-4. **DEV-003:** match a phone to its device pack, and the generic pack.
-5. **TUNE-003:** layered resolution of parameters (PRD 17.1).
-6. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
+3. **DEV-003:** match a phone to its device pack, and the generic pack.
+4. **TUNE-003:** layered resolution of parameters (PRD 17.1).
+5. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
 
 ## How to update this file
 
@@ -167,7 +166,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | UI-007 | P0 | Basic settings | E1.6 UI shell |
 | todo | UI-018 | P0 | Macrobenchmark jank tests in CI (Phase 1 onward) | E1.6 UI shell |
 | todo | CAL-002 | P0 | `camphore-cli render` from DNG bursts, matching on-device output within tolerance | E1.7 Tooling |
-| part | CAL-003 | P0 | `camphore-cli verify-pack` and profile validation. Done: `verify-pack`, which also checks the profiles in a pack. Left: `camphore-cli profile validate`. | E1.7 Tooling |
+| done | CAL-003 | P0 | `camphore-cli verify-pack` and profile validation. Stage names and `params` are listed as not checked until TUNE-002, and `.camprofile` archives come with TUNE-004. | E1.7 Tooling |
 | todo | CAL-004 | P0 | Bench harness with stage timings and thermal logging | E1.7 Tooling |
 | todo | PRO-010 | P0 | EXIF and XMP metadata with profile and device-pack IDs, and a privacy setting | E1.8 Security, Play and metadata |
 | done | SEC-001 | P0 | No `INTERNET` permission in v1.0, enforced by a CI check on the merged manifest | E1.8 Security, Play and metadata |
@@ -495,6 +494,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | CAL-003: `camphore-cli profile validate` checks a `profile.json`. Output and exit codes are the same as for `verify-pack`. |
 | 2026-12-24 | SEC-005, part 3: `app/gradle.lockfile` lists the libraries that ship in the app. A CI job makes an SBOM (CycloneDX) from it and from `Cargo.lock` with `syft`, and keeps it as the artifact `sbom` of the run. The SBOM also names crates that only tools and tests use. |
 | 2026-12-24 | SEC-005, part 2: `gradle/verification-metadata.xml` holds the checksum of every Gradle library and plugin, and a file with another checksum stops the build. After a version change, run `scripts/update-dependency-checksums.sh`. Tried from an empty Gradle cache on Linux, and with the device tests on an emulator. Not tried: a sync in Android Studio, macOS and Windows. |
 | 2026-12-24 | TEST-005 and SEC-005, Rust part: `deny.toml` lists the allowed licenses. CI runs `cargo-deny` with it and fails on another license, a known vulnerability, a withdrawn version or a crate that is not from crates.io. |

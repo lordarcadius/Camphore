@@ -53,6 +53,7 @@ These work today. CI runs the checks among them on `master` and on every pull re
 cargo test --workspace                                   # Rust tests on the desktop
 UPDATE_SCHEMAS=1 cargo test --workspace                  # writes schemas/ after a change to the Rust types
 cargo run -p camphore-cli -- verify-pack <folder>        # checks a device pack, --json for scripts
+cargo run -p camphore-cli -- profile validate <file>     # checks a profile.json, --json for scripts
 cargo clippy --workspace --all-targets -- -D warnings    # Rust lint
 cargo fmt --check                                        # Rust format
 cargo deny --locked --workspace check                    # licenses, advisories and sources of the crates

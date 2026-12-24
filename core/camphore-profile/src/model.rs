@@ -117,7 +117,8 @@ pub struct Look {
 }
 
 impl Modes {
-    fn iter(&self) -> impl Iterator<Item = (&'static str, &Mode)> {
+    /// The modes that are set, with their key.
+    pub fn iter(&self) -> impl Iterator<Item = (&'static str, &Mode)> {
         [
             ("photo", &self.photo),
             ("night", &self.night),

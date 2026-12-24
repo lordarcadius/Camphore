@@ -1,26 +1,15 @@
+mod common;
+
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
+use common::run;
 use serde_json::Value;
 
 const EXAMPLE: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../core/camphore-devicepack/tests/data/example-phone"
 );
-
-/// Exit code and output of `camphore-cli` with these arguments.
-fn run(arguments: &[&str]) -> (i32, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_camphore-cli"))
-        .args(arguments)
-        .output()
-        .unwrap();
-    let text = [output.stdout, output.stderr].concat();
-    (
-        output.status.code().unwrap(),
-        String::from_utf8(text).unwrap(),
-    )
-}
 
 /// A copy of the example that a test can change. Each test needs its own `test` name.
 fn copy_of_example(test: &str) -> PathBuf {
