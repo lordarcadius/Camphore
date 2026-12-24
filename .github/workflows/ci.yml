@@ -27,6 +27,8 @@ jobs:
         run: ./scripts/setup-kernel-tools.sh
       - name: Build the app and check its native libraries
         run: ./scripts/check-16kb.sh
+      - name: Check that no APK asks for the INTERNET permission
+        run: ./scripts/check-permissions.sh
       - name: Build the instrumented tests of the app
         run: ./gradlew :app:assembleDebugAndroidTest
 

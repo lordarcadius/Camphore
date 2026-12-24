@@ -56,6 +56,7 @@ cargo run -p camphore-cli -- verify-pack <folder>        # checks a device pack,
 cargo clippy --workspace --all-targets -- -D warnings    # Rust lint
 cargo fmt --check                                        # Rust format
 ./scripts/check-16kb.sh                                  # builds both APKs, checks 16 KB alignment (TEST-004)
+./scripts/check-permissions.sh                           # builds the APKs, checks that none has the INTERNET permission (SEC-001)
 ./scripts/check-dco.sh origin/master HEAD                # checks the sign-off of commits that are not pushed yet
 ```
 

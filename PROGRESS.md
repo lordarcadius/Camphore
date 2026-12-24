@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | TEST-001: CI builds, lints and tests all code |
+| Last finished | SEC-001: CI checks that no APK has the `INTERNET` permission |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
@@ -18,12 +18,11 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **SEC-001:** CI check that no built app has the `INTERNET` permission.
-4. **TEST-005, SEC-005:** `cargo-deny`, Gradle dependency verification and an SBOM in CI.
-5. **CAL-003:** `camphore-cli profile validate`.
-6. **DEV-003:** match a phone to its device pack, and the generic pack.
-7. **TUNE-003:** layered resolution of parameters (PRD 17.1).
-8. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
+3. **TEST-005, SEC-005:** `cargo-deny`, Gradle dependency verification and an SBOM in CI.
+4. **CAL-003:** `camphore-cli profile validate`.
+5. **DEV-003:** match a phone to its device pack, and the generic pack.
+6. **TUNE-003:** layered resolution of parameters (PRD 17.1).
+7. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
 
 ## How to update this file
 
@@ -172,7 +171,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | part | CAL-003 | P0 | `camphore-cli verify-pack` and profile validation. Done: `verify-pack`, which also checks the profiles in a pack. Left: `camphore-cli profile validate`. | E1.7 Tooling |
 | todo | CAL-004 | P0 | Bench harness with stage timings and thermal logging | E1.7 Tooling |
 | todo | PRO-010 | P0 | EXIF and XMP metadata with profile and device-pack IDs, and a privacy setting | E1.8 Security, Play and metadata |
-| todo | SEC-001 | P0 | No `INTERNET` permission in v1.0, enforced by a CI check on the merged manifest | E1.8 Security, Play and metadata |
+| done | SEC-001 | P0 | No `INTERNET` permission in v1.0, enforced by a CI check on the merged manifest | E1.8 Security, Play and metadata |
 | todo | SEC-002 | P0 | Minimal permissions, requested at first use | E1.8 Security, Play and metadata |
 | todo | SEC-005 | P0 | Lockfiles, dependency verification, `cargo-deny` and SBOM in CI | E1.8 Security, Play and metadata |
 | todo | PLAY-003 | P0 | Foreground service type decision and declaration | E1.8 Security, Play and metadata |
@@ -497,6 +496,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | SEC-001: `scripts/check-permissions.sh` reads the manifest inside the APKs of the app and the probe and fails if one asks for `INTERNET`, also when a library adds it. CI runs it. |
 | 2026-12-24 | TEST-001, part 2: `scripts/lint-kotlin.sh` runs ktlint 2.0.0 and detekt 1.23.8, on a PC and in CI. All Kotlin files got the `intellij_idea` format of ktlint, and the compiled code does the same as before. `detekt-baseline.xml` holds the 24 older findings, nearly all in the probe. `scripts/check.sh` runs all checks that need no device. |
 | 2026-12-24 | TEST-001, part 1: CI now runs the Rust format, lint and tests (which also compare `schemas/` with the Rust types), the Kotlin tests, Android lint, the probe build and the build of all instrumented tests. `scripts/check-dco.sh` checks the sign-off of every new commit. How it picks the commits of a pull request is tested on a PC only, because the repo has had no pull request yet. |
 | 2026-12-24 | The maintainer accepted [ADR 0007](docs/adr/0007-profile-format-rules.md) (profile format) and [ADR 0008](docs/adr/0008-device-pack-format-rules.md) (device pack format). |
