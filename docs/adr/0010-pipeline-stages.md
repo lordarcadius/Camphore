@@ -1,6 +1,6 @@
 # 0010: Pipeline stages: names, parameters, bypass and executor
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **PRD:** 8.1, 8.2, 17.1 to 17.3, 24.5, PIPE-001, TUNE-002
 

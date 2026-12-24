@@ -9,7 +9,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
 | Last finished | PIPE-001: stage registry and executor |
-| Waiting on the maintainer | [ADR 0010](docs/adr/0010-pipeline-stages.md) (pipeline stages: names, parameters, bypass and executor) needs a yes or no. OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
+| Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
 ## Next steps
@@ -492,6 +492,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | PIPE-001, TUNE-002: the maintainer accepted [ADR 0010](docs/adr/0010-pipeline-stages.md) as it is. |
 | 2026-12-24 | PIPE-001: new crate `core/camphore-pipeline`. It checks that stages fit together, runs them with the settings of a camera mode, and gives their times and outputs. No real stage yet. The design is in [ADR 0010](docs/adr/0010-pipeline-stages.md), still proposed. |
 | 2026-12-24 | TUNE-002, first part: a profile accepts only the stages of PRD 8.2. The parameters of `tone` have a schema in `schemas/stages/`, and values outside their range are clamped. Proposed [ADR 0010](docs/adr/0010-pipeline-stages.md). |
 | 2026-12-24 | DEV-003: [ADR 0009](docs/adr/0009-matching-a-phone-to-its-pack.md) accepted, with the details of the camera fingerprint added. `Phone` and `Packs` in `core/camphore-devicepack` find the pack of a phone from its capability report. A Rust test checks all packs in `devices/`. Tried only with an invented phone. |
