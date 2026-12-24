@@ -10,8 +10,8 @@ An ADR is a short note that says what was decided, why, and what it costs. Read 
 | [0004](0004-data-only-configuration.md) | Configuration is data, never code | Accepted |
 | [0005](0005-no-network-permission.md) | The app has no network permission | Accepted for v1.0 |
 | [0006](0006-apache-2-license.md) | The source code is licensed under Apache-2.0 | Accepted |
-| [0007](0007-profile-format-rules.md) | Rules for the profile format that the PRD leaves open | Proposed |
-| [0008](0008-device-pack-format-rules.md) | Rules for the device pack format that the PRD leaves open | Proposed |
+| [0007](0007-profile-format-rules.md) | Rules for the profile format that the PRD leaves open | Accepted |
+| [0008](0008-device-pack-format-rules.md) | Rules for the device pack format that the PRD leaves open | Accepted |
 
 The other choices in [PRD 6.4](../PRD.md#64-technology-decisions) stand as written there. Each gets an ADR when somebody wants to change it.
 

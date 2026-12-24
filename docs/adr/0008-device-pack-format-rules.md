@@ -1,6 +1,6 @@
 # 0008: Rules for the device pack format that the PRD leaves open
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 - **PRD:** 9.1, 11.1, 11.4, 16.1 to 16.5, DEV-001, DEV-002, LENS-001
 

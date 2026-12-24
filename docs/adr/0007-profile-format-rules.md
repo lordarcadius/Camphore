@@ -1,6 +1,6 @@
 # 0007: Rules for the profile format that the PRD leaves open
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 - **PRD:** 8.1, 9.5, 10.2, 17.1 to 17.3, TUNE-001
 

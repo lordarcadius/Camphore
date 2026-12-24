@@ -9,8 +9,8 @@ This file says what is done, what is in progress and what comes next. It is the 
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
 | Last finished | DEV-002: the device pack loader and `camphore-cli verify-pack` |
-| Waiting on the maintainer | [ADR 0007](docs/adr/0007-profile-format-rules.md) (profile format) and [ADR 0008](docs/adr/0008-device-pack-format-rules.md) (device pack format) need a yes or no. OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
-| Last updated | 2026-12-23 |
+| Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
+| Last updated | 2026-12-24 |
 
 ## Next steps
 
@@ -492,6 +492,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | The maintainer accepted [ADR 0007](docs/adr/0007-profile-format-rules.md) (profile format) and [ADR 0008](docs/adr/0008-device-pack-format-rules.md) (device pack format). |
 | 2026-12-23 | DEV-001, DEV-002, LENS-001: new crate `core/camphore-devicepack` with the types, schemas and loader of a device pack, and `tools/camphore-cli` with `verify-pack`. Tested with an invented phone. No real pack exists yet (DEV-004). |
 | 2026-12-23 | TUNE-001: new crate `core/camphore-profile` with the model of `profile.json`, its loader and the generated `schemas/profile.schema.json`. The app does not use it yet. CI does not run `cargo test` yet (TEST-001), so the check of the committed schema runs only on a PC. |
 | 2026-12-23 | CAL-001, part 4: the probe now answers A13 (camera frames in Vulkan without a copy). YUV works on an arm64 device with a Mali GPU: 0.5 ms per import, and the same pixels as on the CPU. The emulator imports YUV too, but its scene has too little detail to compare. RAW works on neither: the Mali driver refuses the buffer, and the emulator gives no RAW frames that the GPU may read. If the OnePlus 13 refuses RAW too, the pipeline needs one copy per frame. |
