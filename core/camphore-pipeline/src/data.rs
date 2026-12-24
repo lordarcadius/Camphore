@@ -11,7 +11,7 @@ pub enum Kind {
     LinearMosaic,
     /// One image in linear light with the red, green and blue of the camera.
     CameraRgb,
-    /// One image in linear Rec.2020 RGB, the working space of PRD 9.1.
+    /// One image in linear Rec.2020 RGB, the working space of PRD 9.1. Values can be below 0 or above 1.
     WorkingRgb,
 }
 

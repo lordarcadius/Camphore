@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | PIPE-005, simple version: a burst of RAW frames becomes one linear RGB image |
+| Last finished | PIPE-010, basic version: a burst of RAW frames becomes one image in linear Rec.2020 |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
@@ -18,7 +18,9 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **PIPE-010, basic version:** white balance and color matrix as CPU reference, with its parameter schema (TUNE-002). Clipped highlights must stay neutral after the white balance gains.
+3. **PIPE-011, global part:** the stage `tone` as CPU reference, with the three parameters that it has: exposure, shadow lift and highlight roll-off (PRD 8.6). Local tone mapping stays in Phase 2.
+4. **PIPE-016, COL-002:** JPEG output in Display P3 and sRGB. Needs a license check of the encoder.
+5. **TEST-002:** golden tests with metric tolerances, first with an invented burst.
 
 ## How to update this file
 
@@ -138,15 +140,15 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | PERF-003 | P0 | Startup optimizations (baseline profiles, lazy initialization) | E1.3 Core |
 | todo | CTL-001 | P0 | Deterministic controller framework driven by recorded statistics | E1.3 Core |
 | done | PIPE-001 | P0 | Stage registry, graph executor, typed stage interfaces, bypass and intermediate capture, in `core/camphore-pipeline` | E1.4 Pipeline v0 |
-| part | PIPE-002 | P0 | CPU reference implementation of every stage, used for golden tests (Phase 1 to 2). Done: `preProcess`, a `merge` that takes the mean without alignment (PRD 8.6), and a bilinear `demosaic`. Left: the other stages, each with its own task, and the golden tests (TEST-002). | E1.4 Pipeline v0, E2.2, E2.3 |
+| part | PIPE-002 | P0 | CPU reference implementation of every stage, used for golden tests (Phase 1 to 2). Done: `preProcess`, a `merge` that takes the mean without alignment (PRD 8.6), a bilinear `demosaic`, and a basic `whiteBalance`. Left: the other stages, each with its own task, and the golden tests (TEST-002). | E1.4 Pipeline v0, E2.2, E2.3 |
 | part | PIPE-004 | P0 | Pre-process stage with shading, black level and defect handling. The CPU reference is done, with unit tests. Left: golden tests on two reference bursts, which need the phone (CAL-005) and TEST-002, the time in `bench`, and the inspector (PIPE-018). Nothing fills in the data of a real shot yet. | E1.4 Pipeline v0 |
 | part | PIPE-005 | P0 | Demosaic: simple in Phase 1, high quality in Phase 2 (Phase 1 to 2). The simple version is done: bilinear, as CPU reference, with unit tests. Left: the high-quality version, and golden tests (TEST-002, CAL-005). | E1.4 Pipeline v0, E2.3 |
-| todo | PIPE-010 | P0 | Color pipeline: AWB gains, two-illuminant matrices, working space. Basic in Phase 1, full in Phase 2. (Phase 1 to 2) | E1.4 Pipeline v0, E2.3 |
+| part | PIPE-010 | P0 | Color pipeline: AWB gains, two-illuminant matrices, working space. Basic in Phase 1, full in Phase 2. (Phase 1 to 2). The basic version is done as CPU reference, with unit tests. Left: temperature and tint offsets, which need the white points of each lens in the pack format, the recovery of clipped highlights, and golden tests (TEST-002, CAL-005). | E1.4 Pipeline v0, E2.3 |
 | todo | PIPE-016 | P0 | Encoders: JPEG (Phase 1), Ultra HDR, HEIC or AVIF 10-bit and DNG (Phase 2) (Phase 1 to 2) | E1.4 Pipeline v0, E2.6 |
 | todo | PIPE-019 | P1 | YUV fallback path, only if Gate B fails (Phase 1 to 2) | E1.4 Pipeline v0, E2.2 |
 | todo | PIPE-020 | P0 | Determinism tests: CPU golden outputs and GPU tolerance tests (Phase 1 onward) | E1.4 Pipeline v0 |
-| todo | COL-001 | P0 | Per-lens two-illuminant color matrices from the device pack | E1.4 Pipeline v0 |
-| todo | COL-002 | P0 | Working and output color spaces as in 9.1 | E1.4 Pipeline v0 |
+| part | COL-001 | P0 | Per-lens two-illuminant color matrices from the device pack. The format and the use in the pipeline are done. Left: the app chooses the matrices of the lens that took the shot, and a pack with real ones (DEV-004). | E1.4 Pipeline v0 |
+| part | COL-002 | P0 | Working and output color spaces as in 9.1. The working space is done. Left: Display P3 and sRGB for the output (PIPE-016). | E1.4 Pipeline v0 |
 | part | LENS-001 | P0 | Multi-lens model in the device-pack schema. Done: camera IDs, zoom ratio and color per lens. Left: the measured values of PRD 11.4 (CAL-009, CAL-010). | E1.5 Data formats |
 | part | DEV-001 | P0 | JSON Schemas for pack files, versioned. Done: `device.json`, `capabilities.json`, `lenses/`, `calibration/color/` and profiles. Left: the other files of PRD 16.1, each with the task that needs it. | E1.5 Data formats |
 | done | DEV-002 | P0 | Rust loader and validator, and `camphore-cli verify-pack`. Files without a format are listed as not checked. | E1.5 Data formats |
@@ -492,6 +494,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | PIPE-010, COL-001, COL-002: the stage `whiteBalance` in its basic version. It applies the gains, mixes the two color matrices of the lens by color temperature, and gives linear Rec.2020. Clipped highlights come out white. Tested with invented numbers only, not with the colors of a real sensor. |
 | 2026-12-24 | PIPE-005, PIPE-002: the stages `merge` and `demosaic` in their simple versions. A burst now runs from the numbers of the sensor to one linear RGB image. The merge takes the mean of the frames with the exposure of the first one and does not align them, so a handheld burst blurs. Tested with small invented images only. |
 | 2026-12-24 | PIPE-004: the stage `preProcess` corrects black level, defects, lens shading and exposure. Stages can now read the data of the shot. The new parameter `defectThreshold` searches for defects that nobody has listed. Its default of 1 searches for none, which is a choice of this project, the PRD names no value. Tested with small invented images only. |
 | 2026-12-24 | PIPE-001, TUNE-002: the maintainer accepted [ADR 0010](docs/adr/0010-pipeline-stages.md) as it is. |

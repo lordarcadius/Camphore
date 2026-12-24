@@ -1,6 +1,7 @@
 use camphore_profile::Mode;
 use serde_json::json;
 
+use crate::tests::shot;
 use crate::*;
 
 /// Black is 0, white is 1, so that the samples keep their numbers.
@@ -10,14 +11,6 @@ fn frame() -> Frame {
         white: 1.0,
         shading: None,
         exposure: 1.0,
-    }
-}
-
-fn shot(frames: Vec<Frame>) -> Shot {
-    Shot {
-        color_filter: ColorFilter::Rggb,
-        defects: vec![],
-        frames,
     }
 }
 

@@ -1,3 +1,5 @@
+use camphore_devicepack::ColorCalibration;
+
 /// What the camera and the device pack say about the RAW frames of one shot.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Shot {
@@ -6,6 +8,12 @@ pub struct Shot {
     pub defects: Vec<(usize, usize)>,
     /// One for each image of the burst, in the same order.
     pub frames: Vec<Frame>,
+    /// Factors for red, green and blue that make a gray surface gray. Only their ratio counts.
+    pub white_balance: [f32; 3],
+    /// Color temperature of the light in kelvin. It chooses between the two matrices of `calibration`.
+    pub temperature_k: f64,
+    /// The colors of the lens, from a confirmed device pack or from the phone itself.
+    pub calibration: ColorCalibration,
 }
 
 #[derive(Debug, Clone, PartialEq)]

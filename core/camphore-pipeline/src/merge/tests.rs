@@ -1,14 +1,13 @@
+use crate::tests::shot;
 use crate::*;
 
 fn merge(frames: &[(f32, [f32; 2])]) -> Result<Data, String> {
-    let shot = Shot {
-        color_filter: ColorFilter::Rggb,
-        defects: vec![],
-        frames: frames
+    let shot = shot(
+        frames
             .iter()
             .map(|(exposure, _)| frame(*exposure))
             .collect(),
-    };
+    );
     run(&shot, frames.iter().map(|(_, samples)| *samples).collect())
 }
 
@@ -63,11 +62,7 @@ fn one_frame_stays_as_it_is() {
 
 #[test]
 fn a_shot_with_another_number_of_frames_is_refused() {
-    let shot = Shot {
-        color_filter: ColorFilter::Rggb,
-        defects: vec![],
-        frames: vec![frame(1.0)],
-    };
+    let shot = shot(vec![frame(1.0)]);
     assert_eq!(
         run(&shot, vec![[0.0; 2]; 2]).unwrap_err(),
         "2 images with the data of 1 frames"

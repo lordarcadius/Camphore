@@ -1,11 +1,11 @@
+use crate::tests::shot;
 use crate::*;
 
 /// The colors of each pixel, row by row.
 fn demosaic(color_filter: ColorFilter, width: usize, samples: &[f32]) -> Result<Vec<f32>, String> {
     let shot = Shot {
         color_filter,
-        defects: vec![],
-        frames: vec![],
+        ..shot(vec![])
     };
     let input = Data {
         kind: Kind::LinearMosaic,

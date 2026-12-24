@@ -20,7 +20,7 @@ PRD 8.2 lists the stages and the kind of parameters they have, but not their nam
 - Each parameter has a description, a range, a default and a unit. The unit is in the key `x-unit`, because JSON Schema has no word for it. A parameter without a unit has `none`.
 - The defaults are neutral: a stage with its defaults adds no taste. Taste is the job of profiles, and the default profile of a device pack is one.
 - A value outside its range is moved to the nearest limit and reported, as PRD 17.3 asks.
-- A stage gets its schema with the task that gives it its first parameter. Until then its `params` can hold anything, and the tools list them as not checked. The simple `merge` and `demosaic` of Phase 1 have no parameters: those of PRD 8.2 belong to the versions of Phase 2.
+- A stage gets its schema with the task that gives it its first parameter. Until then its `params` can hold anything, and the tools list them as not checked. The simple `merge`, `demosaic` and `whiteBalance` of Phase 1 have no parameters. For the first two, those of PRD 8.2 belong to the versions of Phase 2. The temperature and tint offsets of `whiteBalance` need the white points of each lens (PRD 10.3), and the pack format has no place for them yet.
 
 **First schema: `tone`.** `exposureBias` from -3 to 3 EV, `shadowLift` from 0 to 1, and `highlightRolloff` from 0 to 1. All three have the default 0. The range of `exposureBias` is a choice, the PRD names none.
 
@@ -34,12 +34,11 @@ PRD 8.2 lists the stages and the kind of parameters they have, but not their nam
 - **`run` returns** the image, the time of each stage and, for the stages that were asked for, a copy of their output.
 - **`output` is not a stage of the executor.** Encoders have an interface of their own in PRD 16.6 and come with PIPE-016. Until then, a profile that sets `output` has it in the list of missing stages.
 
-**What a stage can read.** The image, its parameters, and a `StageContext` as in the sketch. The context holds the data of the shot: the color filter pattern, the known defects, and the black level, white level, shading map and exposure of each frame.
+**What a stage can read.** The image, its parameters, and a `StageContext` as in the sketch. The context holds the data of the shot: the color filter pattern, the known defects, the black level, white level, shading map and exposure of each frame, the white balance gains, the color temperature, and the color matrices of the lens. Whoever fills it in decides whether the matrices come from a confirmed device pack or from the phone.
 
 **What the interface cannot do yet.** These additions are known, and each comes with the task that needs it first:
 
-- More data of the shot: the noise of each frame (PIPE-007, PIPE-009) and the white balance gains (PIPE-010).
-- Calibration from the device pack (PIPE-010).
+- The noise of each frame (PIPE-007, PIPE-009).
 - The movement between frames, which `align` finds and `merge` needs (PIPE-006, PIPE-007).
 - The look of the camera mode, which the stage `color` needs (PIPE-012). Until then, the pipeline does not use it.
 - A first pass over the whole image, for the global numbers of tone mapping, once stages work on tiles (PIPE-022).
@@ -47,6 +46,8 @@ PRD 8.2 lists the stages and the kind of parameters they have, but not their nam
 Many frames in and one out, another kind of data, and another image size already work.
 
 **Phase 1 needs a simple `merge`.** `preProcess` gives a burst and `demosaic` takes one image, so the registry needs a stage between them, also for a burst of one frame. PRD 8.6 allows a simple average. It takes only the frames with the exposure of the first one, because clipped pixels of a longer exposure would change the mean. It does not align the frames, so a handheld burst blurs. PIPE-007 replaces it with the robust merge, and PIPE-008 adds frames with other exposures.
+
+**Clipped highlights.** `whiteBalance` divides the gains by the smallest one and then limits every color to 1. So a clipped pixel becomes white and not pink. The price is detail that a color with a high gain, or a corner made brighter by the shading map, still had above 1. Bringing it back is left for Phase 2.
 
 ## Alternatives
 

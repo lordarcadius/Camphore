@@ -1,3 +1,4 @@
+use camphore_devicepack::{ColorCalibration, Illuminant};
 use camphore_profile::Mode;
 use serde_json::{Value, json};
 
@@ -115,12 +116,28 @@ fn burst() -> Data {
     }
 }
 
-/// The stages of these tests do not read it.
-fn shot() -> Shot {
+/// From linear Rec.2020 to CIE XYZ with a D50 white point.
+pub const REC2020_TO_XYZ: [[f64; 3]; 3] = [
+    [0.6734802, 0.1656712, 0.1250486],
+    [0.2790426, 0.6753445, 0.0456129],
+    [-0.0019335, 0.0299828, 0.7968506],
+];
+
+/// A shot without defects, in white light, from a camera that sees the colors of the working space.
+pub fn shot(frames: Vec<Frame>) -> Shot {
+    let light = |temperature_k| Illuminant {
+        temperature_k,
+        forward_matrix: REC2020_TO_XYZ,
+    };
     Shot {
         color_filter: ColorFilter::Rggb,
         defects: vec![],
-        frames: vec![],
+        frames,
+        white_balance: [1.0; 3],
+        temperature_k: 5000.0,
+        calibration: ColorCalibration {
+            illuminants: [light(2500.0), light(6500.0)],
+        },
     }
 }
 
@@ -133,7 +150,7 @@ fn the_stages_run_in_order_with_the_settings_of_the_profile() {
     let registry = registry();
     let settings = settings(json!({ "tone": { "params": { "exposureBias": 1.0 } } }));
     let pipeline = Pipeline::build(&registry, &settings).unwrap();
-    let render = pipeline.run(&shot(), burst(), &[]).unwrap();
+    let render = pipeline.run(&shot(vec![]), burst(), &[]).unwrap();
     assert_eq!(render.result.kind, Kind::CameraRgb);
     assert_eq!(samples(&render.result), [1.25, 1.25, 1.25, 1.5, 1.5, 1.5]);
     let ids: Vec<_> = render.stages.iter().map(|it| it.id).collect();
@@ -145,7 +162,7 @@ fn the_stages_run_in_order_with_the_settings_of_the_profile() {
 fn a_parameter_that_is_not_set_has_its_default() {
     let registry = registry();
     let pipeline = Pipeline::build(&registry, &Mode::default()).unwrap();
-    let render = pipeline.run(&shot(), burst(), &[]).unwrap();
+    let render = pipeline.run(&shot(vec![]), burst(), &[]).unwrap();
     assert_eq!(samples(&render.result), [0.25, 0.25, 0.25, 0.5, 0.5, 0.5]);
 }
 
@@ -156,7 +173,7 @@ fn a_stage_that_is_switched_off_leaves_the_image_as_it_is() {
         settings(json!({ "tone": { "enabled": false, "params": { "exposureBias": 1.0 } } }));
     let pipeline = Pipeline::build(&registry, &settings).unwrap();
     let render = pipeline
-        .run(&shot(), burst(), &["demosaic", "tone"])
+        .run(&shot(vec![]), burst(), &["demosaic", "tone"])
         .unwrap();
     assert_eq!(render.stages.len(), 2);
     assert_eq!(render.stages[1].output.as_ref(), Some(&render.result));
@@ -187,8 +204,10 @@ fn captured_outputs_do_not_change_the_result() {
             .map(|it| it.to_bits())
             .collect()
     };
-    let plain = pipeline.run(&shot(), burst(), &[]).unwrap();
-    let captured = pipeline.run(&shot(), burst(), &["merge", "tone"]).unwrap();
+    let plain = pipeline.run(&shot(vec![]), burst(), &[]).unwrap();
+    let captured = pipeline
+        .run(&shot(vec![]), burst(), &["merge", "tone"])
+        .unwrap();
     assert_eq!(bits(&plain), bits(&captured));
     let outputs: Vec<_> = captured
         .stages
@@ -214,7 +233,10 @@ fn settings_for_a_stage_that_does_not_exist_are_listed() {
     let nothing = Registry::new(vec![]).unwrap();
     let pipeline = Pipeline::build(&nothing, &Mode::default()).unwrap();
     assert!(pipeline.not_available().is_empty());
-    assert_eq!(pipeline.run(&shot(), burst(), &[]).unwrap().result, burst());
+    assert_eq!(
+        pipeline.run(&shot(vec![]), burst(), &[]).unwrap().result,
+        burst()
+    );
 }
 
 #[test]
@@ -239,7 +261,7 @@ fn an_error_names_its_stage() {
         ]);
         let registry = registry.unwrap();
         let pipeline = Pipeline::build(&registry, &Mode::default()).unwrap();
-        let error = pipeline.run(&shot(), burst(), &[]).unwrap_err();
+        let error = pipeline.run(&shot(vec![]), burst(), &[]).unwrap_err();
         assert_eq!(error.user_message(), "This photo could not be processed.");
         error.to_string()
     };
@@ -285,7 +307,12 @@ fn an_error_names_its_stage() {
 fn an_input_that_does_not_fit_is_refused() {
     let registry = registry();
     let pipeline = Pipeline::build(&registry, &Mode::default()).unwrap();
-    let error = |input| pipeline.run(&shot(), input, &[]).unwrap_err().to_string();
+    let error = |input| {
+        pipeline
+            .run(&shot(vec![]), input, &[])
+            .unwrap_err()
+            .to_string()
+    };
     let mosaic = Data {
         kind: Kind::LinearMosaic,
         ..burst()
@@ -309,16 +336,19 @@ fn an_input_that_does_not_fit_is_refused() {
     );
 }
 
-/// Two frames of a flat color, one of them with a broken pixel. Red is 0.5, green 0.75 and blue 0.25.
+/// Two frames of a gray surface with a broken pixel. The camera sees red as 0.5, green as 0.75 and blue as 0.25.
 #[test]
 fn the_real_stages_turn_a_burst_into_one_image() {
     let registry = Registry::new(vec![
         Box::new(PreProcess),
         Box::new(MeanMerge),
         Box::new(BilinearDemosaic),
+        Box::new(WhiteBalance),
     ]);
     let registry = registry.unwrap();
-    let settings = settings(json!({ "preProcess": {}, "merge": {}, "demosaic": {} }));
+    let settings = settings(json!({
+        "preProcess": {}, "merge": {}, "demosaic": {}, "whiteBalance": {}
+    }));
     let pipeline = Pipeline::build(&registry, &settings).unwrap();
     assert!(pipeline.not_available().is_empty());
 
@@ -329,9 +359,9 @@ fn the_real_stages_turn_a_burst_into_one_image() {
         exposure: 1.0,
     };
     let shot = Shot {
-        color_filter: ColorFilter::Rggb,
         defects: vec![(2, 2)],
-        frames: vec![frame(64.0, 1088.0), frame(0.0, 256.0)],
+        white_balance: [1.5, 1.0, 3.0],
+        ..shot(vec![frame(64.0, 1088.0), frame(0.0, 256.0)])
     };
     let image = |red: f32, green: f32, blue: f32| {
         let rows = [[red, green, red, green], [green, blue, green, blue]];
@@ -347,7 +377,11 @@ fn the_real_stages_turn_a_burst_into_one_image() {
         kind: Kind::SensorBurst,
         images: vec![image(448.0, 960.0, 320.0), image(160.0, 160.0, 64.0)],
     };
-    let render = pipeline.run(&shot, input, &[]).unwrap();
-    assert_eq!(render.result.kind, Kind::CameraRgb);
-    assert_eq!(samples(&render.result), [[0.5, 0.75, 0.25]; 16].concat());
+    let render = pipeline.run(&shot, input, &["demosaic"]).unwrap();
+    let camera = render.stages[2].output.as_ref().unwrap();
+    assert_eq!(samples(camera), [[0.5, 0.75, 0.25]; 16].concat());
+    assert_eq!(render.result.kind, Kind::WorkingRgb);
+    let result = samples(&render.result);
+    assert_eq!(result.len(), 16 * 3);
+    assert!(result.iter().all(|it| (it - 0.75).abs() <= 1e-6));
 }
