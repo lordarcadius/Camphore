@@ -48,7 +48,7 @@ Do not copy proprietary code, and do not submit code written from it. Use publis
 
 Before you add a library, tool or model:
 
-1. Check its license. Apache-2.0, MIT and BSD are fine. GPL is not. For any other license, ask in an issue first.
+1. Check its license. Apache-2.0, MIT and BSD are fine. GPL is not. For any other license, ask in an issue first. For Rust crates, `cargo deny --locked --workspace check` finds the ones that [deny.toml](deny.toml) does not allow, and CI runs it.
 2. Add it to [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) in the same change, with its license.
 3. Check that it does not add the `INTERNET` permission, analytics or crash reporting.
 

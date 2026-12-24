@@ -1,0 +1,30 @@
+# Rules for cargo-deny: licenses, known vulnerabilities and sources of the Rust crates.
+
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+# The licenses that CONTRIBUTING.md allows, and permissive ones that a crate already needs.
+allow = [
+    "Apache-2.0",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "MIT-0",
+    "Unicode-3.0",
+    "Zlib",
+]
+include-dev = true
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

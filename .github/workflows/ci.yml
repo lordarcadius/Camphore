@@ -48,6 +48,14 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Test, and compare schemas/ with the Rust types
         run: cargo test --locked --workspace
+      - name: Check the licenses, advisories and sources of the crates
+        run: |
+          name=cargo-deny-0.22.3-x86_64-unknown-linux-musl
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$name.tar.gz" \
+              "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/$name.tar.gz"
+          sha256sum --check <<<"f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c  $RUNNER_TEMP/$name.tar.gz"
+          tar -xzf "$RUNNER_TEMP/$name.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/$name/cargo-deny" --locked --workspace check
 
   kotlin:
     name: Kotlin format, lint, tests and probe build

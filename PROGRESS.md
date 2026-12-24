@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | SEC-001: CI checks that no APK has the `INTERNET` permission |
+| Last finished | TEST-005, Rust part: `cargo-deny` checks licenses, advisories and sources |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
@@ -18,7 +18,7 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **TEST-005, SEC-005:** `cargo-deny`, Gradle dependency verification and an SBOM in CI.
+3. **SEC-005:** Gradle dependency verification, a Gradle lockfile and an SBOM in CI.
 4. **CAL-003:** `camphore-cli profile validate`.
 5. **DEV-003:** match a phone to its device pack, and the generic pack.
 6. **TUNE-003:** layered resolution of parameters (PRD 17.1).
@@ -127,7 +127,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | TEST-002 | P0 | Golden test framework with metric tolerances | E1.1 Build and CI |
 | todo | TEST-003 | P0 | Camera simulator that replays recorded bursts | E1.1 Build and CI, E1.7 |
 | done | TEST-004 | P0 | Native library 16 KB alignment check in CI | E1.1 Build and CI |
-| todo | TEST-005 | P0 | Dependency license and advisory checks | E1.1 Build and CI |
+| part | TEST-005 | P0 | Dependency license and advisory checks. Done: Rust crates, with `cargo-deny`. Left: the Gradle libraries. | E1.1 Build and CI |
 | todo | CAP-001 | P0 | Build a `CapabilityReport` at startup and expose it to the core | E1.2 Camera layer |
 | todo | CAP-002 | P0 | Identify the device and load its device pack, or run in generic mode | E1.2 Camera layer |
 | todo | CAP-003 | P0 | Photo session builder with preview, analysis and RAW streams, validated against the report | E1.2 Camera layer |
@@ -173,7 +173,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | PRO-010 | P0 | EXIF and XMP metadata with profile and device-pack IDs, and a privacy setting | E1.8 Security, Play and metadata |
 | done | SEC-001 | P0 | No `INTERNET` permission in v1.0, enforced by a CI check on the merged manifest | E1.8 Security, Play and metadata |
 | todo | SEC-002 | P0 | Minimal permissions, requested at first use | E1.8 Security, Play and metadata |
-| todo | SEC-005 | P0 | Lockfiles, dependency verification, `cargo-deny` and SBOM in CI | E1.8 Security, Play and metadata |
+| part | SEC-005 | P0 | Lockfiles, dependency verification, `cargo-deny` and SBOM in CI. Done: `Cargo.lock` and `cargo-deny`. Left: the Gradle side and the SBOM. | E1.8 Security, Play and metadata |
 | todo | PLAY-003 | P0 | Foreground service type decision and declaration | E1.8 Security, Play and metadata |
 | todo | OSS-003 | P0 | CODEOWNERS and review rules | E1.8 Security, Play and metadata |
 | todo | OSS-004 | P0 | Initial documentation set (architecture, building, testing) | E1.8 Security, Play and metadata |
@@ -496,6 +496,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | TEST-005 and SEC-005, Rust part: `deny.toml` lists the allowed licenses. CI runs `cargo-deny` with it and fails on another license, a known vulnerability, a withdrawn version or a crate that is not from crates.io. |
 | 2026-12-24 | SEC-001: `scripts/check-permissions.sh` reads the manifest inside the APKs of the app and the probe and fails if one asks for `INTERNET`, also when a library adds it. CI runs it. |
 | 2026-12-24 | TEST-001, part 2: `scripts/lint-kotlin.sh` runs ktlint 2.0.0 and detekt 1.23.8, on a PC and in CI. All Kotlin files got the `intellij_idea` format of ktlint, and the compiled code does the same as before. `detekt-baseline.xml` holds the 24 older findings, nearly all in the probe. `scripts/check.sh` runs all checks that need no device. |
 | 2026-12-24 | TEST-001, part 1: CI now runs the Rust format, lint and tests (which also compare `schemas/` with the Rust types), the Kotlin tests, Android lint, the probe build and the build of all instrumented tests. `scripts/check-dco.sh` checks the sign-off of every new commit. How it picks the commits of a pull request is tested on a PC only, because the repo has had no pull request yet. |

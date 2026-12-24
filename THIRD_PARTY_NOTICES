@@ -127,6 +127,7 @@ CMake                                 BSD-3-Clause, Python package Apache-2.0
 Ninja                                 Apache-2.0
 ktlint                                MIT
 detekt                                Apache-2.0
+cargo-deny                            MIT OR Apache-2.0
 unicode-ident                         (MIT OR Apache-2.0) AND Unicode-3.0
 Rust crates of camphore-profile and camphore-devicepack, which the app does
 not use yet:

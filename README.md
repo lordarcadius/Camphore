@@ -54,6 +54,7 @@ You need:
 - Android NDK 29.0.14206865: `sdkmanager "ndk;29.0.14206865"`, or the SDK Manager in Android Studio
 - [Rust](https://rustup.rs). The right version and the Android target install themselves from `rust-toolchain.toml`.
 - cargo-ndk: `cargo install cargo-ndk --locked --version 4.1.2`
+- cargo-deny, only to check new crates: `cargo install cargo-deny --locked --version 0.22.3`
 - A C++17 compiler for your computer, such as GCC or Clang. `cargo` and the compiler must be on your `PATH`.
 - Python 3 with pip. The setup script below uses it to download Halide, CMake and Ninja into `.kernel-tools/` (about 260 MB). Run the script again when `kernels/requirements.txt` changes.
 
