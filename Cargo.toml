@@ -1,5 +1,5 @@
 [workspace]
-members = ["core/camphore-devicepack", "core/camphore-jni", "core/camphore-profile", "tools/camphore-cli"]
+members = ["core/camphore-devicepack", "core/camphore-jni", "core/camphore-pipeline", "core/camphore-profile", "tools/camphore-cli"]
 resolver = "3"
 
 [workspace.package]

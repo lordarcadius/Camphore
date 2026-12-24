@@ -8,8 +8,8 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | TUNE-002, first part: parameter schema of the stage `tone` |
-| Waiting on the maintainer | [ADR 0010](docs/adr/0010-pipeline-stages.md) (names, parameters and bypass of the pipeline stages) needs a yes or no. OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
+| Last finished | PIPE-001: stage registry and executor |
+| Waiting on the maintainer | [ADR 0010](docs/adr/0010-pipeline-stages.md) (pipeline stages: names, parameters, bypass and executor) needs a yes or no. OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
 ## Next steps
@@ -18,8 +18,7 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **PIPE-001:** stage registry and graph executor.
-4. **PIPE-004, PIPE-005, PIPE-010:** the first stages as CPU references: pre-process, simple demosaic, white balance and color matrix. Each brings its parameter schema (TUNE-002).
+3. **PIPE-004, PIPE-005, PIPE-010:** the first stages as CPU references: pre-process, simple demosaic, white balance and color matrix. Each brings its parameter schema (TUNE-002).
 
 ## How to update this file
 
@@ -138,7 +137,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | PERF-002 | P0 | Trace markers in every stage and in the capture flow | E1.3 Core |
 | todo | PERF-003 | P0 | Startup optimizations (baseline profiles, lazy initialization) | E1.3 Core |
 | todo | CTL-001 | P0 | Deterministic controller framework driven by recorded statistics | E1.3 Core |
-| todo | PIPE-001 | P0 | Stage registry, graph executor, typed stage interfaces, bypass and intermediate capture | E1.4 Pipeline v0 |
+| done | PIPE-001 | P0 | Stage registry, graph executor, typed stage interfaces, bypass and intermediate capture, in `core/camphore-pipeline`. Tested with stages made for the tests. The first real ones come with PIPE-004, PIPE-005 and PIPE-010. | E1.4 Pipeline v0 |
 | todo | PIPE-002 | P0 | CPU reference implementation of every stage, used for golden tests (Phase 1 to 2) | E1.4 Pipeline v0, E2.2, E2.3 |
 | todo | PIPE-004 | P0 | Pre-process stage with shading, black level and defect handling | E1.4 Pipeline v0 |
 | todo | PIPE-005 | P0 | Demosaic: simple in Phase 1, high quality in Phase 2 (Phase 1 to 2) | E1.4 Pipeline v0, E2.3 |
@@ -493,6 +492,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | PIPE-001: new crate `core/camphore-pipeline`. It checks that stages fit together, runs them with the settings of a camera mode, and gives their times and outputs. No real stage yet. The design is in [ADR 0010](docs/adr/0010-pipeline-stages.md), still proposed. |
 | 2026-12-24 | TUNE-002, first part: a profile accepts only the stages of PRD 8.2. The parameters of `tone` have a schema in `schemas/stages/`, and values outside their range are clamped. Proposed [ADR 0010](docs/adr/0010-pipeline-stages.md). |
 | 2026-12-24 | DEV-003: [ADR 0009](docs/adr/0009-matching-a-phone-to-its-pack.md) accepted, with the details of the camera fingerprint added. `Phone` and `Packs` in `core/camphore-devicepack` find the pack of a phone from its capability report. A Rust test checks all packs in `devices/`. Tried only with an invented phone. |
 | 2026-12-24 | SEC-005: the maintainer synced the project in Android Studio with the checksums on and reported no problem. |

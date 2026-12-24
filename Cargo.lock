@@ -124,6 +124,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "camphore-pipeline"
+version = "0.1.0"
+dependencies = [
+ "camphore-profile",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "camphore-profile"
 version = "0.1.0"
 dependencies = [

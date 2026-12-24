@@ -131,8 +131,8 @@ detekt                                Apache-2.0
 cargo-deny                            MIT OR Apache-2.0
 syft                                  Apache-2.0
 unicode-ident                         (MIT OR Apache-2.0) AND Unicode-3.0
-Rust crates of camphore-profile and camphore-devicepack, which the app does
-not use yet:
+Rust crates of camphore-profile, camphore-devicepack and camphore-pipeline,
+which the app does not use yet:
   dyn-clone, itoa, ref-cast, serde, serde_core, serde_ignored, serde_json
                                       MIT OR Apache-2.0
   memchr                              Unlicense OR MIT, used under MIT

@@ -1,0 +1,13 @@
+[package]
+name = "camphore-pipeline"
+description = "Stage interfaces, registry and executor of the image pipeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+camphore-profile = { path = "../camphore-profile" }
+serde = "1.0.230"
+serde_json = "1.0.157"

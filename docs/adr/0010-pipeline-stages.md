@@ -1,12 +1,12 @@
-# 0010: Names, parameters and bypass of the pipeline stages
+# 0010: Pipeline stages: names, parameters, bypass and executor
 
 - **Status:** Proposed
 - **Date:** 2026-12-24
-- **PRD:** 8.1, 8.2, 17.1 to 17.3, PIPE-001, TUNE-002
+- **PRD:** 8.1, 8.2, 17.1 to 17.3, 24.5, PIPE-001, TUNE-002
 
 ## Context
 
-PRD 8.2 lists the stages and the kind of parameters they have, but not their names in a profile, nor ranges, defaults and units. PRD 8 gives every stage a bypass switch, and PRD 19.4 says that a mandatory stage is never skipped. It does not say which ones are mandatory.
+PRD 8.2 lists the stages and the kind of parameters they have, but not their names in a profile, nor ranges, defaults and units. PRD 8 gives every stage a bypass switch, and PRD 19.4 says that a mandatory stage is never skipped. It does not say which ones are mandatory. PRD 24.5 has a sketch of the Rust interfaces, whose names an ADR may change.
 
 ## Decision
 
@@ -24,11 +24,31 @@ PRD 8.2 lists the stages and the kind of parameters they have, but not their nam
 
 **First schema: `tone`.** `exposureBias` from -3 to 3 EV, `shadowLift` from 0 to 1, and `highlightRolloff` from 0 to 1. All three have the default 0. The range of `exposureBias` is a choice, the PRD names none.
 
+**Executor.** `core/camphore-pipeline` follows the sketch in PRD 24.5, with these differences:
+
+- **Kinds of data:** a stage names what it takes and gives, such as `LinearMosaic` or `WorkingRgb`. One name covers the pixel format, the color space and whether it is a burst, so a wrong combination cannot be written.
+- **Order:** the registry holds the stages in the order in which they run, and refuses neighbors that do not fit. A profile cannot change the order, because its format has no place for one ([ADR 0007](0007-profile-format-rules.md)).
+- **`build` takes the settings of one camera mode**, not a whole profile. It adds the stage defaults as the lowest layer itself. It takes no device pack yet. A bare pack would hide whether [ADR 0009](0009-matching-a-phone-to-its-pack.md) calls it confirmed, and only then may its calibration be used.
+- **Missing stages:** if a profile uses a stage that Camphore does not have yet, the others run, and the pipeline names the missing one. A capture must not fail for this.
+- **Parameter schemas** are not part of the `Stage` trait. The profile loader needs them too, so they are in `core/camphore-profile`.
+- **`run` returns** the image, the time of each stage and, for the stages that were asked for, a copy of their output.
+- **`output` is not a stage of the executor.** Encoders have an interface of their own in PRD 16.6 and come with PIPE-016. Until then, a profile that sets `output` has it in the list of missing stages.
+
+**What the interface cannot do yet.** The sketch gives each stage a `StageContext`. It is left out, because nothing exists yet to put into it. So a stage sees only the image and its parameters. These additions are known, and each comes with the task that needs it first:
+
+- The data of the shot: color filter pattern, black and white level, shading map and noise of each frame, white balance gains (PIPE-004, PIPE-005, PIPE-010). This is where the context comes back.
+- Calibration from the device pack (PIPE-010).
+- The movement between frames, which `align` finds and `merge` needs (PIPE-006, PIPE-007).
+- A first pass over the whole image, for the global numbers of tone mapping, once stages work on tiles (PIPE-022).
+
+Many frames in and one out, another kind of data, and another image size already work.
+
 ## Alternatives
 
 - **Schemas for all stages now:** the ranges would be guesses, because they depend on the algorithm.
 - **Refuse a stage without a schema:** the example in PRD 17.2 would not load.
 - **Accept `enabled: false` on every stage and ignore it where it cannot work:** the user would see a switch that does nothing.
+- **Pixel format and color space as two values:** closer to the words of PRD 8.1, but most pairs of them make no sense.
 - **Defaults with taste:** a profile would look different after an update that changes a default.
 
 ## Consequences
