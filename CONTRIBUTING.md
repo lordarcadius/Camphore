@@ -53,7 +53,10 @@ Before you add a library, tool or model:
 3. Check that it does not add the `INTERNET` permission, analytics or crash reporting.
 4. For a Gradle library or plugin, also when only its version changes, run `./scripts/update-dependency-checksums.sh` (it needs GNU sed, as on Linux) and commit the new `gradle/verification-metadata.xml` and `app/gradle.lockfile`.
 
-Gradle compares every file it downloads with the checksums in `gradle/verification-metadata.xml`. If the build or Android Studio stops with "Dependency verification failed" and you did not change a version, do not update the file. Open an issue with the name of the artifact.
+Gradle compares every file it downloads with the checksums in `gradle/verification-metadata.xml`. If the build or Android Studio stops with "Dependency verification failed" and you did not change a version, open an issue with the name of the artifact. The report of Gradle says which case it is:
+
+- **The checksum is different:** the file on the server may have been changed. Do not update the checksums.
+- **The checksum is missing:** Gradle needs a file on your computer that it does not need on Linux, where the list was made. It can be added.
 
 ## Pull requests
 

@@ -74,7 +74,7 @@ These are planned and do not exist yet. Move each one up when its task creates i
 - Config, tunings, device packs, looks and models are data validated by JSON Schema. Never load or execute downloaded code.
 - No `INTERNET` permission, analytics or crash-reporting SDK.
 - No new dependency without a license check (Apache-2.0, MIT and BSD are fine, GPL is not) and an entry in `THIRD_PARTY_NOTICES`.
-- Gradle checks every download against `gradle/verification-metadata.xml`. If that fails and no version changed, stop and tell the maintainer. Do not update the file to get past it.
+- Gradle checks every download against `gradle/verification-metadata.xml`. If a checksum is different and no version changed, stop and tell the maintainer. Do not update the file to get past it. If a file is missing in it, which can happen on macOS, Windows or in Android Studio, say which one.
 - All native libraries must be 16 KB page aligned.
 - Pipeline output must be deterministic. The CPU reference is the golden result. GPU output must match it within tolerance.
 - Never lose a capture. Never block the UI or camera thread.

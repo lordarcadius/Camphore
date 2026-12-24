@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | CAL-003: `camphore-cli profile validate` |
+| Last finished | TUNE-003: layered resolution of parameters |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
@@ -19,8 +19,7 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
 3. **DEV-003:** match a phone to its device pack, and the generic pack.
-4. **TUNE-003:** layered resolution of parameters (PRD 17.1).
-5. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
+4. **PIPE-001, TUNE-002:** stage registry and the parameter schemas of the first stages.
 
 ## How to update this file
 
@@ -156,7 +155,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | DEV-004 | P0 | OnePlus 13 pack: draft in Phase 1 (probe data), calibrated in Phase 3, verified in Phase 6 (Phase 1, 3, 6) | E1.5 Data formats, E3.7, E6.3 |
 | done | TUNE-001 | P0 | Profile data model and JSON Schemas generated from Rust types. Stage names and `params` are not checked until TUNE-002. | E1.5 Data formats |
 | todo | TUNE-002 | P0 | Per-stage parameter schemas with ranges, defaults, units and descriptions (Phase 1 to 2) | E1.5 Data formats, E2.8 |
-| todo | TUNE-003 | P0 | Layered resolution as in 17.1 | E1.5 Data formats |
+| done | TUNE-003 | P0 | Layered resolution as in 17.1. The caller gives the layers. The stage defaults come with TUNE-002, and the app uses it with PIPE-001. | E1.5 Data formats |
 | todo | UI-001 | P0 | Camera screen layout, gestures and aspect ratios | E1.6 UI shell |
 | todo | UI-002 | P0 | Design tokens module and theming | E1.6 UI shell |
 | todo | UI-003 | P0 | Motion system with shared specs | E1.6 UI shell |
@@ -171,7 +170,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | PRO-010 | P0 | EXIF and XMP metadata with profile and device-pack IDs, and a privacy setting | E1.8 Security, Play and metadata |
 | done | SEC-001 | P0 | No `INTERNET` permission in v1.0, enforced by a CI check on the merged manifest | E1.8 Security, Play and metadata |
 | todo | SEC-002 | P0 | Minimal permissions, requested at first use | E1.8 Security, Play and metadata |
-| done | SEC-005 | P0 | Lockfiles, dependency verification, `cargo-deny` and SBOM in CI | E1.8 Security, Play and metadata |
+| done | SEC-005 | P0 | Lockfiles, dependency verification, `cargo-deny` and SBOM in CI. The SBOM comes from the two lockfiles, so it does not name the Halide runtime, the Rust standard library and libunwind. They are in `THIRD_PARTY_NOTICES`. | E1.8 Security, Play and metadata |
 | todo | PLAY-003 | P0 | Foreground service type decision and declaration | E1.8 Security, Play and metadata |
 | todo | OSS-003 | P0 | CODEOWNERS and review rules | E1.8 Security, Play and metadata |
 | todo | OSS-004 | P0 | Initial documentation set (architecture, building, testing) | E1.8 Security, Play and metadata |
@@ -494,6 +493,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | TUNE-003: `Mode::resolve` in `core/camphore-profile` merges the settings of one camera mode from all layers of PRD 17.1. |
 | 2026-12-24 | CAL-003: `camphore-cli profile validate` checks a `profile.json`. Output and exit codes are the same as for `verify-pack`. |
 | 2026-12-24 | SEC-005, part 3: `app/gradle.lockfile` lists the libraries that ship in the app. A CI job makes an SBOM (CycloneDX) from it and from `Cargo.lock` with `syft`, and keeps it as the artifact `sbom` of the run. The SBOM also names crates that only tools and tests use. |
 | 2026-12-24 | SEC-005, part 2: `gradle/verification-metadata.xml` holds the checksum of every Gradle library and plugin, and a file with another checksum stops the build. After a version change, run `scripts/update-dependency-checksums.sh`. Tried from an empty Gradle cache on Linux, and with the device tests on an emulator. Not tried: a sync in Android Studio, macOS and Windows. |

@@ -6,6 +6,7 @@
 mod error;
 pub mod format;
 mod model;
+mod resolve;
 
 pub use error::{ProfileError, Warning};
 pub use model::{Look, Mode, Modes, Profile, Requires, SCHEMA, Scope, Stage};
