@@ -8,7 +8,7 @@ This file says what is done, what is in progress and what comes next. It is the 
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
 | In progress | Nothing |
-| Last finished | PIPE-004: the stage `preProcess`, the first real one |
+| Last finished | PIPE-005, simple version: a burst of RAW frames becomes one linear RGB image |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-24 |
 
@@ -18,7 +18,7 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **PIPE-005, PIPE-010:** the next stages as CPU references: a merge that takes the average (PRD 8.6), simple demosaic, white balance and color matrix. Each brings its parameter schema (TUNE-002). The merge must not mix in clipped pixels of frames with a longer exposure.
+3. **PIPE-010, basic version:** white balance and color matrix as CPU reference, with its parameter schema (TUNE-002). Clipped highlights must stay neutral after the white balance gains.
 
 ## How to update this file
 
@@ -138,9 +138,9 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | PERF-003 | P0 | Startup optimizations (baseline profiles, lazy initialization) | E1.3 Core |
 | todo | CTL-001 | P0 | Deterministic controller framework driven by recorded statistics | E1.3 Core |
 | done | PIPE-001 | P0 | Stage registry, graph executor, typed stage interfaces, bypass and intermediate capture, in `core/camphore-pipeline` | E1.4 Pipeline v0 |
-| part | PIPE-002 | P0 | CPU reference implementation of every stage, used for golden tests (Phase 1 to 2). Done: `preProcess`. Left: the other stages, each with its own task, and the golden tests (TEST-002). | E1.4 Pipeline v0, E2.2, E2.3 |
+| part | PIPE-002 | P0 | CPU reference implementation of every stage, used for golden tests (Phase 1 to 2). Done: `preProcess`, a `merge` that takes the mean without alignment (PRD 8.6), and a bilinear `demosaic`. Left: the other stages, each with its own task, and the golden tests (TEST-002). | E1.4 Pipeline v0, E2.2, E2.3 |
 | part | PIPE-004 | P0 | Pre-process stage with shading, black level and defect handling. The CPU reference is done, with unit tests. Left: golden tests on two reference bursts, which need the phone (CAL-005) and TEST-002, the time in `bench`, and the inspector (PIPE-018). Nothing fills in the data of a real shot yet. | E1.4 Pipeline v0 |
-| todo | PIPE-005 | P0 | Demosaic: simple in Phase 1, high quality in Phase 2 (Phase 1 to 2) | E1.4 Pipeline v0, E2.3 |
+| part | PIPE-005 | P0 | Demosaic: simple in Phase 1, high quality in Phase 2 (Phase 1 to 2). The simple version is done: bilinear, as CPU reference, with unit tests. Left: the high-quality version, and golden tests (TEST-002, CAL-005). | E1.4 Pipeline v0, E2.3 |
 | todo | PIPE-010 | P0 | Color pipeline: AWB gains, two-illuminant matrices, working space. Basic in Phase 1, full in Phase 2. (Phase 1 to 2) | E1.4 Pipeline v0, E2.3 |
 | todo | PIPE-016 | P0 | Encoders: JPEG (Phase 1), Ultra HDR, HEIC or AVIF 10-bit and DNG (Phase 2) (Phase 1 to 2) | E1.4 Pipeline v0, E2.6 |
 | todo | PIPE-019 | P1 | YUV fallback path, only if Gate B fails (Phase 1 to 2) | E1.4 Pipeline v0, E2.2 |
@@ -492,6 +492,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-24 | PIPE-005, PIPE-002: the stages `merge` and `demosaic` in their simple versions. A burst now runs from the numbers of the sensor to one linear RGB image. The merge takes the mean of the frames with the exposure of the first one and does not align them, so a handheld burst blurs. Tested with small invented images only. |
 | 2026-12-24 | PIPE-004: the stage `preProcess` corrects black level, defects, lens shading and exposure. Stages can now read the data of the shot. The new parameter `defectThreshold` searches for defects that nobody has listed. Its default of 1 searches for none, which is a choice of this project, the PRD names no value. Tested with small invented images only. |
 | 2026-12-24 | PIPE-001, TUNE-002: the maintainer accepted [ADR 0010](docs/adr/0010-pipeline-stages.md) as it is. |
 | 2026-12-24 | PIPE-001: new crate `core/camphore-pipeline`. It checks that stages fit together, runs them with the settings of a camera mode, and gives their times and outputs. No real stage yet. The design is in [ADR 0010](docs/adr/0010-pipeline-stages.md), still proposed. |

@@ -308,3 +308,46 @@ fn an_input_that_does_not_fit_is_refused() {
         "pipeline input: LinearBurst of 2x2 with 2 samples"
     );
 }
+
+/// Two frames of a flat color, one of them with a broken pixel. Red is 0.5, green 0.75 and blue 0.25.
+#[test]
+fn the_real_stages_turn_a_burst_into_one_image() {
+    let registry = Registry::new(vec![
+        Box::new(PreProcess),
+        Box::new(MeanMerge),
+        Box::new(BilinearDemosaic),
+    ]);
+    let registry = registry.unwrap();
+    let settings = settings(json!({ "preProcess": {}, "merge": {}, "demosaic": {} }));
+    let pipeline = Pipeline::build(&registry, &settings).unwrap();
+    assert!(pipeline.not_available().is_empty());
+
+    let frame = |black: f32, white: f32| Frame {
+        black: [black; 4],
+        white,
+        shading: None,
+        exposure: 1.0,
+    };
+    let shot = Shot {
+        color_filter: ColorFilter::Rggb,
+        defects: vec![(2, 2)],
+        frames: vec![frame(64.0, 1088.0), frame(0.0, 256.0)],
+    };
+    let image = |red: f32, green: f32, blue: f32| {
+        let rows = [[red, green, red, green], [green, blue, green, blue]];
+        let mut samples = [rows, rows].concat().concat();
+        samples[10] = 0.0;
+        Image {
+            width: 4,
+            height: 4,
+            samples,
+        }
+    };
+    let input = Data {
+        kind: Kind::SensorBurst,
+        images: vec![image(448.0, 960.0, 320.0), image(160.0, 160.0, 64.0)],
+    };
+    let render = pipeline.run(&shot, input, &[]).unwrap();
+    assert_eq!(render.result.kind, Kind::CameraRgb);
+    assert_eq!(samples(&render.result), [[0.5, 0.75, 0.25]; 16].concat());
+}

@@ -20,7 +20,7 @@ PRD 8.2 lists the stages and the kind of parameters they have, but not their nam
 - Each parameter has a description, a range, a default and a unit. The unit is in the key `x-unit`, because JSON Schema has no word for it. A parameter without a unit has `none`.
 - The defaults are neutral: a stage with its defaults adds no taste. Taste is the job of profiles, and the default profile of a device pack is one.
 - A value outside its range is moved to the nearest limit and reported, as PRD 17.3 asks.
-- A stage gets its schema with the task that builds it. Until then its `params` can hold anything, and the tools list them as not checked.
+- A stage gets its schema with the task that gives it its first parameter. Until then its `params` can hold anything, and the tools list them as not checked. The simple `merge` and `demosaic` of Phase 1 have no parameters: those of PRD 8.2 belong to the versions of Phase 2.
 
 **First schema: `tone`.** `exposureBias` from -3 to 3 EV, `shadowLift` from 0 to 1, and `highlightRolloff` from 0 to 1. All three have the default 0. The range of `exposureBias` is a choice, the PRD names none.
 
@@ -46,7 +46,7 @@ PRD 8.2 lists the stages and the kind of parameters they have, but not their nam
 
 Many frames in and one out, another kind of data, and another image size already work.
 
-**Phase 1 needs a simple `merge`.** `preProcess` gives a burst and `demosaic` takes one image, so the registry needs a stage between them, also for a burst of one frame. PRD 8.6 allows a simple average. PIPE-007 replaces it with the robust merge.
+**Phase 1 needs a simple `merge`.** `preProcess` gives a burst and `demosaic` takes one image, so the registry needs a stage between them, also for a burst of one frame. PRD 8.6 allows a simple average. It takes only the frames with the exposure of the first one, because clipped pixels of a longer exposure would change the mean. It does not align the frames, so a handheld burst blurs. PIPE-007 replaces it with the robust merge, and PIPE-008 adds frames with other exposures.
 
 ## Alternatives
 
