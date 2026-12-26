@@ -55,8 +55,8 @@ You can build on Linux, Windows and macOS. The steps are the same, only the inst
 | --- | --- | --- |
 | Git | Any recent one | On Windows it brings Git Bash, which runs the scripts |
 | JDK | 25 (LTS) preferred, 17 or newer works | Starts Gradle, ktlint and detekt. Gradle itself builds with JDK 25, and downloads it if you have another version. |
-| Android SDK | platform-tools | Android Studio is optional. Gradle downloads platform 37 and the build tools by itself once you accept the licenses. |
-| Android NDK | Exactly 29.0.14206865 | Compiles the native code |
+| Android SDK | platform-tools | Android Studio is optional. Gradle downloads platform 37 and the build tools by itself. |
+| Android NDK | Exactly 30.0.16248370 (r30) | Compiles the native code |
 | [Rust](https://rustup.rs) | Through rustup | The right version and the Android target install themselves from `rust-toolchain.toml` |
 | C++17 compiler | GCC, Clang, or Visual Studio on Windows | Builds the image kernels for your computer |
 | Python | Any Python 3 with pip | Downloads Halide, CMake and Ninja into `.kernel-tools/` |
@@ -98,16 +98,32 @@ Close PowerShell after that, and use Git Bash for all other commands in this fil
 
 ### 2. Install the Android SDK and NDK
 
-With Android Studio: open the SDK Manager, then the tab **SDK Tools**. Turn on **Show Package Details** and choose **NDK (Side by side)** 29.0.14206865 and **Android SDK Platform-Tools**.
-
-Without Android Studio: install the [command-line tools](https://developer.android.com/studio#command-line-tools-only), then run this. On Windows the program is `sdkmanager.bat`.
+Google's [Android CLI](https://developer.android.com/tools/agents/android-cli) installs both without Android Studio. Install the CLI first:
 
 ```bash
-sdkmanager --licenses
-sdkmanager "platform-tools" "ndk;29.0.14206865"
+# Linux
+curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+# macOS with Apple silicon. For Intel, use darwin_x86_64.
+curl -fsSL https://dl.google.com/android/cli/latest/darwin_arm64/install.sh | bash
 ```
 
-Set `ANDROID_HOME` to the folder of the SDK, and add its folder `platform-tools` to your `PATH`. Android Studio uses these folders:
+```powershell
+# Windows, in PowerShell
+curl.exe -fsSL https://dl.google.com/android/cli/latest/windows_x86_64/install.cmd -o "$env:TEMP\i.cmd"; & "$env:TEMP\i.cmd"
+```
+
+Then open a new terminal and run this on every system. It accepts the license of the SDK for you, so read the [terms](https://developer.android.com/studio/terms) first.
+
+```bash
+android sdk install platform-tools ndk/30.0.16248370
+android info sdk
+```
+
+The second command prints the folder of the SDK. To choose another folder, add `--sdk=<folder>` after `android`.
+
+With Android Studio instead: open the SDK Manager, then the tab **SDK Tools**. Turn on **Show Package Details** and choose **NDK (Side by side)** 30.0.16248370 and **Android SDK Platform-Tools**.
+
+Set `ANDROID_HOME` to the folder of the SDK, and add its folder `platform-tools` to your `PATH`. These are the usual folders:
 
 | System | Folder |
 | --- | --- |
@@ -152,8 +168,8 @@ You need a 64-bit ARM phone (arm64-v8a) with Android 15 or newer and USB debuggi
 | System | Tested |
 | --- | --- |
 | Linux | By CI, for `master` and for pull requests |
-| Windows | Once on a machine of GitHub, on 2026-12-26. Not with Android Studio or a phone. |
-| macOS | Once on a machine of GitHub with macOS 26 and Apple silicon, on 2026-12-26. Not the Rust tests, and not with Android Studio or a phone. |
+| Windows | Once on a machine of GitHub, on 2026-12-26, with NDK r29. Not with Android Studio or a phone. |
+| macOS | Once on a machine of GitHub with macOS 26 and Apple silicon, on 2026-12-26, with NDK r29. Not the Rust tests, and not with Android Studio or a phone. |
 
 - **Windows:** `./scripts/check-16kb.sh` needs `unzip`. Git Bash on the machine of GitHub had none, so this check did not finish there. CI runs it.
 - **macOS:** `./scripts/update-dependency-checksums.sh` needs GNU sed, which macOS does not have.
