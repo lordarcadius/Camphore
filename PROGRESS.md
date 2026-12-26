@@ -7,10 +7,10 @@ This file says what is done, what is in progress and what comes next. It is the 
 | | |
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
-| In progress | Nothing. CAL-002 is next, see step 3. |
+| In progress | CAL-002: the DNG reader is written, `camphore-cli render` is next, see step 3. |
 | Last finished | TEST-002: golden tests. `cargo test` compares renders of an invented burst with the files in `testdata/golden/`. |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
-| Last updated | 2026-12-26 |
+| Last updated | 2026-12-27 |
 
 ## Next steps
 
@@ -18,7 +18,7 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **CAL-002:** `camphore-cli render` from a DNG burst to a JPEG. Needs a DNG reader.
+3. **CAL-002, continue:** write `camphore-cli render`, from a DNG burst to a JPEG. The reader `core/camphore-dng` is ready (`Dng::read`, `burst`). Then try it with RAW photos of the OnePlus 13, which the maintainer will take. They stay outside of the repo.
 
 ## How to update this file
 
@@ -163,7 +163,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | todo | UI-006 | P0 | Onboarding, permission flow and device status notice | E1.6 UI shell |
 | todo | UI-007 | P0 | Basic settings | E1.6 UI shell |
 | todo | UI-018 | P0 | Macrobenchmark jank tests in CI (Phase 1 onward) | E1.6 UI shell |
-| todo | CAL-002 | P0 | `camphore-cli render` from DNG bursts, matching on-device output within tolerance | E1.7 Tooling |
+| doing | CAL-002 | P0 | `camphore-cli render` from DNG bursts, matching on-device output within tolerance. Done: the reader `core/camphore-dng` for files that are not compressed. Left: the command itself, broken pixels, orientation and exposure compensation of the files, and the comparison with the output of the phone. | E1.7 Tooling |
 | done | CAL-003 | P0 | `camphore-cli verify-pack` and profile validation. Parameters without a schema are listed as not checked (TUNE-002), and `.camprofile` archives come with TUNE-004. | E1.7 Tooling |
 | todo | CAL-004 | P0 | Bench harness with stage timings and thermal logging | E1.7 Tooling |
 | todo | PRO-010 | P0 | EXIF and XMP metadata with profile and device-pack IDs, and a privacy setting | E1.8 Security, Play and metadata |
@@ -493,6 +493,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-27 | CAL-002, part 1: new crate `core/camphore-dng`. It reads DNG files as the DNG writer of Android makes them, with levels, exposure, white balance, color matrices and lens shading, and turns a burst into the input of the pipeline. Pixels, levels and white balance are the same as in LibRaw for one file each of a OnePlus 6 and a Mi 9 Lite. Compressed files, like those of the Pixel 7 Pro, are refused. The color temperature and the lens shading are only tested with made-up files. No file of a OnePlus 13 is tested yet, and nothing uses the crate yet. No new third-party crate, because the RAW readers found are LGPL or AGPL. |
 | 2026-12-26 | TEST-002, and PIPE-020 in part: `camphore-cli golden check` renders an invented burst through all five CPU stages and the JPEG output, and compares the result with two files in `testdata/golden/`. These first files are the output of today, checked by eye, not a proof that the colors of a real camera are right. The limits come from measurements: another rounding of the last digits passes, 0.0001 EV more exposure does not. No new crate. |
 | 2026-12-26 | PIPE-016, COL-002: the color profile of the JPEG output is right now. The tag `chad` holds the matrix from D65 to D50. The other tags were compared with ICC.1:2022, which showed a second error: tags did not start at a multiple of 4 bytes, because `moxcms` does not pad them. Two new tests cover both. LittleCMS gives the same colors as before the change, because it does not use `chad` for them. Not tested: such a file on a phone. This was the first work on the Windows PC of the maintainer. The setup, all three APKs and `check.sh` work there. With Smart App Control of Windows 11 on, the setup fails, because it blocks programs that the PC has compiled itself. |
 | 2026-12-26 | Two scripts for Linux, macOS and Windows (Git Bash): `./scripts/setup.sh` lists the tools that are missing, asks once and installs them, and `./scripts/build.sh` builds the debug, release and probe APKs. The build guide in the README starts with them. Both, and `check.sh`, passed on Ubuntu 22.04 and 24.04, Debian 13, macOS 26 and Windows machines of GitHub that did not have the tools. Not tested: a phone, Android Studio, and a Mac with an Intel processor. The Rust tests now ran on macOS too. |

@@ -130,6 +130,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "camphore-dng"
+version = "0.1.0"
+dependencies = [
+ "camphore-devicepack",
+ "camphore-pipeline",
+]
+
+[[package]]
 name = "camphore-jni"
 version = "0.1.0"
 dependencies = [
