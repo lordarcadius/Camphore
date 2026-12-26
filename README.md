@@ -54,14 +54,16 @@ You can build on Linux, Windows and macOS. The steps are the same, only the inst
 | Tool | Version | What it is for |
 | --- | --- | --- |
 | Git | Any recent one | On Windows it brings Git Bash, which runs the scripts |
-| JDK | 17 or newer | Starts Gradle, ktlint and detekt. Gradle downloads the JDK it builds with by itself. |
+| JDK | 25 (LTS) preferred, 17 or newer works | Starts Gradle, ktlint and detekt. Gradle itself builds with JDK 25, and downloads it if you have another version. |
 | Android SDK | platform-tools | Android Studio is optional. Gradle downloads platform 37 and the build tools by itself once you accept the licenses. |
-| Android NDK | 29.0.14206865 | Native code. The version has to match. |
+| Android NDK | Exactly 29.0.14206865 | Compiles the native code |
 | [Rust](https://rustup.rs) | Through rustup | The right version and the Android target install themselves from `rust-toolchain.toml` |
 | C++17 compiler | GCC, Clang, or Visual Studio on Windows | Builds the image kernels for your computer |
-| Python | 3, with pip | Downloads Halide, CMake and Ninja into `.kernel-tools/` |
-| cargo-ndk | 4.1.2 | Builds the Rust code for Android |
-| cargo-deny | 0.22.3 | Only to check new crates |
+| Python | Any Python 3 with pip | Downloads Halide, CMake and Ninja into `.kernel-tools/` |
+| cargo-ndk | 4.1.2 or newer, below 5 | Builds the Rust code for Android |
+| cargo-deny | 0.22.3 or newer | Only to check new crates |
+
+Only the NDK needs one exact version. `ndkVersion` in the Gradle files names it, and the build looks for that version only. This way every computer and CI use the same compiler, and a new NDK comes in as a change that is tested. Rust is fixed in the same way, but rustup takes care of it.
 
 The NDK, `.kernel-tools/` and the build folders take about 6 GB. The downloads of Gradle come on top.
 
@@ -70,7 +72,7 @@ The NDK, `.kernel-tools/` and the build folders take about 6 GB. The downloads o
 **Linux** (Ubuntu 22.04 or newer)
 
 ```bash
-sudo apt install git curl unzip build-essential python3 python3-pip openjdk-21-jdk
+sudo apt install git curl unzip build-essential python3 python3-pip openjdk-25-jdk
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
@@ -78,7 +80,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 ```bash
 xcode-select --install
-brew install --cask temurin@21
+brew install --cask temurin@25
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
@@ -86,7 +88,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 ```powershell
 winget install Git.Git
-winget install EclipseAdoptium.Temurin.21.JDK
+winget install EclipseAdoptium.Temurin.25.JDK
 winget install Python.Python.3.13
 winget install Microsoft.VisualStudio.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 winget install Rustlang.Rustup
@@ -120,7 +122,7 @@ On Windows, the path of the SDK must have no spaces, or the camera probe does no
 On Windows, clone into a short path without spaces, such as `C:\src`.
 
 ```bash
-cargo install cargo-ndk --locked --version 4.1.2
+cargo install cargo-ndk --locked --version "^4.1.2"
 git clone https://github.com/lordarcadius/Camphore.git
 cd Camphore
 ./scripts/setup-kernel-tools.sh
