@@ -40,7 +40,10 @@ The PRD is about 2,000 lines. Do not read it whole for one task. List the sectio
 These work today. CI runs the checks among them on `master` and on every pull request, except the ones that need a device:
 
 ```bash
-./scripts/setup-kernel-tools.sh                          # once per PC, and when kernels/requirements.txt changes
+./scripts/setup.sh --check                               # lists the tools this PC has and misses, installs nothing
+./scripts/setup.sh --yes                                 # installs what is missing. Ask the person first.
+./scripts/setup-kernel-tools.sh                          # part of setup.sh: Halide, CMake and Ninja, when kernels/requirements.txt changes
+./scripts/build.sh [debug|release|probe|all] [--install] # builds the APKs and prints where they are
 ./scripts/check.sh                                       # format, lint, unit tests and schemas in one go, no device needed
 ./gradlew :app:assembleDebug                             # debug build, runs cargo-ndk, CMake and Halide too
 ./gradlew test                                           # Kotlin unit tests

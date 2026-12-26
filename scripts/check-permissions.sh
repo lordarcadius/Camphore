@@ -3,8 +3,8 @@
 # It reads the APK and not the source, so a permission that a library adds is found too.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/tools-env.sh
 
-sdk=${ANDROID_HOME:-$(sed -n 's/^sdk\.dir=//p' local.properties)}
 aapt2=$(printf '%s\n' "$sdk"/build-tools/*/aapt2 | sort -V | tail -n 1)
 
 ./gradlew :app:assembleDebug :app:assembleRelease :tools:camera-probe:assembleDebug

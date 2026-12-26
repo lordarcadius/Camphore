@@ -47,107 +47,47 @@ The architecture and the planned folder layout are in [section 6 of the PRD](doc
 
 ## Build
 
-You can build on Linux, Windows and macOS. The steps are the same, only the installation differs.
+The same two scripts work on Linux, macOS and Windows.
 
-### Prerequisites
+### 1. Get the code
 
-| Tool | Version | What it is for |
-| --- | --- | --- |
-| Git | Any recent one | On Windows it brings Git Bash, which runs the scripts |
-| JDK | 25 (LTS) preferred, 17 or newer works | Starts Gradle, ktlint and detekt. Gradle itself builds with JDK 25, and downloads it if you have another version. |
-| Android SDK | platform-tools | Android Studio is optional. Gradle downloads platform 37 and the build tools by itself. |
-| Android NDK | Exactly 30.0.16248370 (r30) | Compiles the native code |
-| [Rust](https://rustup.rs) | Through rustup | The right version and the Android target install themselves from `rust-toolchain.toml` |
-| C++17 compiler | GCC, Clang, or Visual Studio on Windows | Builds the image kernels for your computer |
-| Python | Any Python 3 with pip | Downloads Halide, CMake and Ninja into `.kernel-tools/` |
-| cargo-ndk | 4.1.2 or newer, below 5 | Builds the Rust code for Android |
-| cargo-deny | 0.22.3 or newer | Only to check new crates |
-
-Only the NDK needs one exact version. `ndkVersion` in the Gradle files names it, and the build looks for that version only. This way every computer and CI use the same compiler, and a new NDK comes in as a change that is tested. Rust is fixed in the same way, but rustup takes care of it.
-
-The NDK, `.kernel-tools/` and the build folders take about 6 GB. The downloads of Gradle come on top.
-
-### 1. Install the tools
-
-**Linux** (Ubuntu 22.04 or newer)
+You need [Git](https://git-scm.com). On Windows, install it with `winget install Git.Git`, then **open Git Bash** and use it for every command in this file. In PowerShell, `bash` can start WSL instead. Clone into a short path without spaces, such as `C:\src`.
 
 ```bash
-sudo apt install git curl unzip build-essential python3 python3-pip openjdk-25-jdk
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
-
-**macOS**, with [Homebrew](https://brew.sh)
-
-```bash
-xcode-select --install
-brew install --cask temurin@25
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
-
-**Windows**, in PowerShell
-
-```powershell
-winget install Git.Git
-winget install EclipseAdoptium.Temurin.25.JDK
-winget install Python.Python.3.13
-winget install Microsoft.VisualStudio.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-winget install Rustlang.Rustup
-```
-
-Close PowerShell after that, and use Git Bash for all other commands in this file.
-
-### 2. Install the Android SDK and NDK
-
-Google's [Android CLI](https://developer.android.com/tools/agents/android-cli) installs both without Android Studio. Install the CLI first:
-
-```bash
-# Linux
-curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
-# macOS with Apple silicon. For Intel, use darwin_x86_64.
-curl -fsSL https://dl.google.com/android/cli/latest/darwin_arm64/install.sh | bash
-```
-
-```powershell
-# Windows, in PowerShell
-curl.exe -fsSL https://dl.google.com/android/cli/latest/windows_x86_64/install.cmd -o "$env:TEMP\i.cmd"; & "$env:TEMP\i.cmd"
-```
-
-Then open a new terminal and run this on every system. It accepts the license of the SDK for you, so read the [terms](https://developer.android.com/studio/terms) first.
-
-```bash
-android sdk install platform-tools ndk/30.0.16248370
-android info sdk
-```
-
-The second command prints the folder of the SDK. To choose another folder, add `--sdk=<folder>` after `android`.
-
-With Android Studio instead: open the SDK Manager, then the tab **SDK Tools**. Turn on **Show Package Details** and choose **NDK (Side by side)** 30.0.16248370 and **Android SDK Platform-Tools**.
-
-Set `ANDROID_HOME` to the folder of the SDK, and add its folder `platform-tools` to your `PATH`. These are the usual folders:
-
-| System | Folder |
-| --- | --- |
-| Linux | `~/Android/Sdk` |
-| macOS | `~/Library/Android/sdk` |
-| Windows | `%LOCALAPPDATA%\Android\Sdk` |
-
-On Windows, the path of the SDK must have no spaces, or the camera probe does not build. If your user name has a space, choose another folder, such as `C:\Android\Sdk`.
-
-### 3. Get the code and build
-
-On Windows, clone into a short path without spaces, such as `C:\src`.
-
-```bash
-cargo install cargo-ndk --locked --version "^4.1.2"
 git clone https://github.com/lordarcadius/Camphore.git
 cd Camphore
-./scripts/setup-kernel-tools.sh
-./gradlew :app:assembleDebug
 ```
 
-The APK is `app/build/outputs/apk/debug/app-debug.apk`. Run the setup script again when `kernels/requirements.txt` changes.
+### 2. Set up your computer
 
-### 4. Run the checks
+```bash
+./scripts/setup.sh
+```
+
+It lists what is missing, asks once, and installs only that. It uses `apt` on Linux, [Homebrew](https://brew.sh) on macOS and `winget` on Windows. Run it again at any time, for example after a `git pull`.
+
+| Option | What it does |
+| --- | --- |
+| `--check` | Only lists what is there and what is missing |
+| `--yes` | Does not ask, and accepts [Google's terms](https://developer.android.com/studio/terms) for the Android SDK |
+
+### 3. Build
+
+```bash
+./scripts/build.sh
+```
+
+| Command | Result |
+| --- | --- |
+| `./scripts/build.sh` | The app for development |
+| `./scripts/build.sh release` | The optimized app. It is not signed, so a phone does not accept it. |
+| `./scripts/build.sh probe` | The [camera probe](tools/camera-probe/README.md) |
+| `./scripts/build.sh all` | These three |
+| `./scripts/build.sh --install` | Builds the app and installs it on the attached phone. Works with `probe` too. |
+
+The script prints where the APKs are. For `--install` you need a 64-bit ARM phone (arm64-v8a) with Android 15 or newer and USB debugging on. An x86 emulator cannot run the app.
+
+### 4. Check your change
 
 ```bash
 ./scripts/check.sh
@@ -155,28 +95,48 @@ The APK is `app/build/outputs/apk/debug/app-debug.apk`. Run the setup script aga
 
 This runs format, lint and all tests that need no phone. [AGENTS.md](AGENTS.md#commands) lists the single commands.
 
-### 5. Run it on a phone
+### What the setup installs
 
-You need a 64-bit ARM phone (arm64-v8a) with Android 15 or newer and USB debugging on. An x86 emulator cannot run the app.
+Use this list if you want to install the tools yourself, or if your Linux has no `apt`.
 
-```bash
-./gradlew :app:installDebug
-```
+| Tool | Version | What it is for |
+| --- | --- | --- |
+| JDK | 25 (LTS) preferred, 17 or newer works | Starts Gradle, ktlint and detekt. Gradle itself builds with JDK 25, and downloads it if you have another version. |
+| C++17 compiler | GCC, Clang, or Visual Studio Build Tools with "Desktop development with C++" on Windows | Builds the image kernels for your computer |
+| Python | Any Python 3 with pip | Downloads Halide, CMake and Ninja into `.kernel-tools/` |
+| [Rust](https://rustup.rs) | Through rustup | `rust-toolchain.toml` names the version and the Android target |
+| cargo-ndk | 4.1.2 or newer, below 5 | Builds the Rust code for Android |
+| Android SDK | platform-tools | Gradle downloads platform 37 and the build tools by itself |
+| Android NDK | Exactly 30.0.16248370 (r30) | Compiles the native code |
+| cargo-deny | 0.22.3 or newer | Only to check new crates. The setup does not install it. |
+
+- **NDK:** `ndkVersion` in the Gradle files names one version, and the build looks for that version only. This way every computer and CI use the same compiler, and a new NDK comes in as a change that is tested.
+- **Android SDK and NDK:** the setup uses Google's [Android CLI](https://developer.android.com/tools/agents/android-cli). The SDK Manager in Android Studio works too: in the tab **SDK Tools**, turn on **Show Package Details**.
+- **Folder of the SDK:** the setup takes it from `local.properties`, then from `ANDROID_HOME`, then the usual folder of your system. On Windows its path must have no spaces, or the camera probe does not build.
+- **Disk space:** the NDK, Rust, `.kernel-tools/` and the build folders take about 8 GB. The downloads of Gradle, and the Visual Studio Build Tools on Windows, come on top.
 
 ### What is tested
 
-| System | Tested |
-| --- | --- |
-| Linux | By CI, for `master` and for pull requests |
-| Windows | Once on a machine of GitHub, on 2026-12-26, with NDK r29. Not with Android Studio or a phone. |
-| macOS | Once on a machine of GitHub with macOS 26 and Apple silicon, on 2026-12-26, with NDK r29. Not the Rust tests, and not with Android Studio or a phone. |
+CI builds and checks every change on Linux. On 2026-12-26, `setup.sh --yes`, `build.sh all` and `check.sh` also passed on machines of GitHub, where the tools that the setup installs were missing or hidden:
 
-- **Windows:** `./scripts/check-16kb.sh` needs `unzip`. Git Bash on the machine of GitHub had none, so this check did not finish there. CI runs it.
-- **macOS:** `./scripts/update-dependency-checksums.sh` needs GNU sed, which macOS does not have.
+| System | Variants |
+| --- | --- |
+| Linux | Ubuntu 22.04, Ubuntu 24.04, Debian 13 |
+| macOS 26, Apple silicon | With rustup from Homebrew, and without rustup |
+| Windows, in Git Bash | With Visual Studio, and without it. Then the setup installs the C++ compiler too. |
+
+Not tested:
+
+- `build.sh --install`, and the app on a phone.
+- Android Studio, on any system.
+- On macOS: the installation of Apple's command line tools and of Python, and a Mac with an Intel processor.
+- Linux without `apt`. The setup prints the packages that you need to install.
+
+Two scripts for maintainers need more tools: `check-16kb.sh` needs `unzip`, which Git Bash can miss, and `update-dependency-checksums.sh` needs GNU sed, which macOS does not have.
 
 ## Continue on another PC
 
-1. Clone the repo, or run `git pull` if you already have it.
+1. Clone the repo, or run `git pull` if you already have it. Then run `./scripts/setup.sh`, it installs what this PC misses.
 2. Open [PROGRESS.md](PROGRESS.md) and read **Now** and **Next steps**.
 3. Start your coding agent in the repo folder. Codex reads [AGENTS.md](AGENTS.md) and Claude Code reads [CLAUDE.md](CLAUDE.md), which loads the same rules. "Read PROGRESS.md and continue with the next step" is enough to begin.
 4. Before you leave a PC, commit and push. The tracker only helps if it is pushed.

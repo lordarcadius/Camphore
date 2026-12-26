@@ -13,11 +13,11 @@ By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md). Report se
 
 ## Build and check
 
-The [README](README.md#build) lists what you need. Run these before you open a pull request. CI runs them too:
+`./scripts/setup.sh` installs what you need, see the [README](README.md#build). Run these before you open a pull request. CI runs them too:
 
 ```bash
 ./scripts/check.sh
-./gradlew :app:assembleDebug
+./scripts/build.sh
 ```
 
 If ktlint finds a wrong format, `./scripts/lint-kotlin.sh --fix` corrects it.

@@ -4,10 +4,9 @@
 # - every uncompressed library starts on a 16 KB boundary inside the APK
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/tools-env.sh
 
-sdk=${ANDROID_HOME:-$(sed -n 's/^sdk\.dir=//p' local.properties)}
-ndk=$(sed -n 's/^ *ndkVersion = "\(.*\)"$/\1/p' app/build.gradle.kts)
-objdump=$(echo "$sdk/ndk/$ndk"/toolchains/llvm/prebuilt/*/bin/llvm-objdump)
+objdump=$(echo "$sdk/ndk/$ndk_version"/toolchains/llvm/prebuilt/*/bin/llvm-objdump)
 zipalign=$(printf '%s\n' "$sdk"/build-tools/*/zipalign | sort -V | tail -n 1)
 
 ./gradlew :app:assembleDebug :app:assembleRelease
