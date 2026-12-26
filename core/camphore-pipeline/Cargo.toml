@@ -10,5 +10,7 @@ publish.workspace = true
 [dependencies]
 camphore-devicepack = { path = "../camphore-devicepack" }
 camphore-profile = { path = "../camphore-profile" }
+image = { version = "0.25.10", default-features = false, features = ["jpeg"] }
+moxcms = "0.8.2"
 serde = "1.0.230"
 serde_json = "1.0.157"

@@ -139,7 +139,10 @@ which the app does not use yet:
   schemars, schemars_derive, zmij     MIT
   ref-cast-impl, serde_derive, serde_derive_internals
                                       MIT OR Apache-2.0
-  block-buffer, cpufeatures, crypto-common, digest, hybrid-array, sha2,
-  typenum                             MIT OR Apache-2.0
+  autocfg, block-buffer, cpufeatures, crypto-common, digest, hybrid-array,
+  image, num-traits, sha2, typenum    MIT OR Apache-2.0
+  bytemuck, zune-core, zune-jpeg      MIT OR Apache-2.0 OR Zlib
+  byteorder-lite                      Unlicense OR MIT, used under MIT
+  moxcms, pxfm                        BSD-3-Clause OR Apache-2.0
 jsonschema and the crates it needs    MIT, MIT OR Apache-2.0, or as
                                       permissive (Apache-2.0, MIT-0, Zlib)

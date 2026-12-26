@@ -36,7 +36,7 @@ PRD 8.2 lists the stages and the kind of parameters they have, but not their nam
 - **Missing stages:** if a profile uses a stage that Camphore does not have yet, the others run, and the pipeline names the missing one. A capture must not fail for this.
 - **Parameter schemas** are not part of the `Stage` trait. The profile loader needs them too, so they are in `core/camphore-profile`.
 - **`run` returns** the image, the time of each stage and, for the stages that were asked for, a copy of their output.
-- **`output` is not a stage of the executor.** Encoders have an interface of their own in PRD 16.6 and come with PIPE-016. Until then, a profile that sets `output` has it in the list of missing stages.
+- **`output` is not a stage of the executor.** `encode_jpeg` writes the finished image. The `OutputEncoder` interface of PRD 16.6 comes with the second format. A profile that sets `output` has it in the list of missing stages, because no key of it is used yet: PRD 8.2 names format, quality and color space as its parameters, but PRD 9.1 puts the color space in the settings of the app.
 
 **What a stage can read.** The image, its parameters, and a `StageContext` as in the sketch. The context holds the data of the shot: the color filter pattern, the known defects, the black level, white level, shading map and exposure of each frame, the white balance gains, the color temperature, and the color matrices of the lens. Whoever fills it in decides whether the matrices come from a confirmed device pack or from the phone.
 
@@ -52,6 +52,12 @@ Many frames in and one out, another kind of data, and another image size already
 **Phase 1 needs a simple `merge`.** `preProcess` gives a burst and `demosaic` takes one image, so the registry needs a stage between them, also for a burst of one frame. PRD 8.6 allows a simple average. It takes only the frames with the exposure of the first one, because clipped pixels of a longer exposure would change the mean. It does not align the frames, so a handheld burst blurs. PIPE-007 replaces it with the robust merge, and PIPE-008 adds frames with other exposures.
 
 **Clipped highlights.** `whiteBalance` divides the gains by the smallest one and then limits every color to 1. So a clipped pixel becomes white and not pink. The price is detail that a color with a high gain, or a corner made brighter by the shading map, still had above 1. Bringing it back is left for Phase 2.
+
+**From linear to a file.** The PRD leaves these points open:
+
+- **Colors outside Display P3 or sRGB** move toward the gray of the same luminance until red, green and blue fit. To clip each of them would change the hue.
+- **Dither:** a grain of less than one step of the 8 bits, which depends only on the place of the pixel and is the same for all three colors. So equal images give equal files, and gray stays gray.
+- **Encoder:** the crate `image`, without chroma subsampling. `jpeg-encoder` was the other candidate, but its license includes IJG, which is not on the list in `CONTRIBUTING.md`.
 
 ## Alternatives
 
