@@ -7,8 +7,8 @@ This file says what is done, what is in progress and what comes next. It is the 
 | | |
 | --- | --- |
 | Current phase | 0: Foundations and feasibility |
-| In progress | PIPE-016, Phase 1 part: JPEG output. The code is on `master`, but one tag of its color profile is wrong. See step 3. |
-| Last finished | PIPE-011, global part: exposure, shadows and highlights follow the profile |
+| In progress | Nothing. TEST-002 is next, see step 3. |
+| Last finished | PIPE-016, Phase 1 part: JPEG output in Display P3 or sRGB, with a color profile that follows the ICC specification |
 | Waiting on the maintainer | OnePlus 13 needed to run the probe and benchmarks. A device that uses 16 KB pages needed to finish PLAY-001. |
 | Last updated | 2026-12-26 |
 
@@ -18,12 +18,8 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
 
 1. **CAL-001, run it:** `./tools/camera-probe/run.sh docs/probe/oneplus13` on the OnePlus 13, as described in [its README](tools/camera-probe/README.md). Commit both JSON files and use them for Gates A and B, and as input for Gate C. Needs the phone.
 2. **E0.4:** Vulkan compute benchmark and Halide-Vulkan comparison for align and merge. Needs the phone.
-3. **PIPE-016, finish the JPEG output:** `color_profile` in `core/camphore-pipeline/src/output.rs` leaves the tag `chad` as `moxcms` 0.8.2 fills it, with the Bradford cone matrix. It has to be the matrix that adapts D65 to D50. Now it turns D65 into (0.941, 1.040, 1.090) instead of (0.964, 1, 0.825).
-   - Set `profile.chromatic_adaptation`, for example with `moxcms::adaption_matrix_d`.
-   - Add a test that reads the tag back and turns D65 into D50 with it.
-   - Compare the other tags of the profile with the ICC specification. This is the fourth value of `moxcms` that needs a correction.
-4. **TEST-002:** golden tests with metric tolerances, first with an invented burst.
-5. **CAL-002:** `camphore-cli render` from a DNG burst to a JPEG. Needs a DNG reader.
+3. **TEST-002:** golden tests with metric tolerances, first with an invented burst.
+4. **CAL-002:** `camphore-cli render` from a DNG burst to a JPEG. Needs a DNG reader.
 
 ## How to update this file
 
@@ -147,7 +143,7 @@ Continues here from rows in an earlier phase: CAL-005, PLAY-001.
 | part | PIPE-004 | P0 | Pre-process stage with shading, black level and defect handling. The CPU reference is done, with unit tests. Left: golden tests on two reference bursts, which need the phone (CAL-005) and TEST-002, the time in `bench`, and the inspector (PIPE-018). Nothing fills in the data of a real shot yet. | E1.4 Pipeline v0 |
 | part | PIPE-005 | P0 | Demosaic: simple in Phase 1, high quality in Phase 2 (Phase 1 to 2). The simple version is done: bilinear, as CPU reference, with unit tests. Left: the high-quality version, and golden tests (TEST-002, CAL-005). | E1.4 Pipeline v0, E2.3 |
 | part | PIPE-010 | P0 | Color pipeline: AWB gains, two-illuminant matrices, working space. Basic in Phase 1, full in Phase 2. (Phase 1 to 2). The basic version is done as CPU reference, with unit tests. Left: temperature and tint offsets, which need the white points of each lens in the pack format, the recovery of clipped highlights, and golden tests (TEST-002, CAL-005). | E1.4 Pipeline v0, E2.3 |
-| part | PIPE-016 | P0 | Encoders: JPEG (Phase 1), Ultra HDR, HEIC or AVIF 10-bit and DNG (Phase 2) (Phase 1 to 2). JPEG works, with color profile and dither. Left: the tag `chad` of the profile (Next steps), the other formats, and golden tests (TEST-002). EXIF and XMP are PRO-010. | E1.4 Pipeline v0, E2.6 |
+| part | PIPE-016 | P0 | Encoders: JPEG (Phase 1), Ultra HDR, HEIC or AVIF 10-bit and DNG (Phase 2) (Phase 1 to 2). JPEG works, with color profile and dither. Left: the other formats, and golden tests (TEST-002). EXIF and XMP are PRO-010. | E1.4 Pipeline v0, E2.6 |
 | todo | PIPE-019 | P1 | YUV fallback path, only if Gate B fails (Phase 1 to 2) | E1.4 Pipeline v0, E2.2 |
 | todo | PIPE-020 | P0 | Determinism tests: CPU golden outputs and GPU tolerance tests (Phase 1 onward) | E1.4 Pipeline v0 |
 | part | COL-001 | P0 | Per-lens two-illuminant color matrices from the device pack. The format and the use in the pipeline are done. Left: the app chooses the matrices of the lens that took the shot, and a pack with real ones (DEV-004). | E1.4 Pipeline v0 |
@@ -498,6 +494,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
+| 2026-12-26 | PIPE-016, COL-002: the color profile of the JPEG output is right now. The tag `chad` holds the matrix from D65 to D50. The other tags were compared with ICC.1:2022, which showed a second error: tags did not start at a multiple of 4 bytes, because `moxcms` does not pad them. Two new tests cover both. LittleCMS gives the same colors as before the change, because it does not use `chad` for them. Not tested: such a file on a phone. This was the first work on the Windows PC of the maintainer. The setup, all three APKs and `check.sh` work there. With Smart App Control of Windows 11 on, the setup fails, because it blocks programs that the PC has compiled itself. |
 | 2026-12-26 | Two scripts for Linux, macOS and Windows (Git Bash): `./scripts/setup.sh` lists the tools that are missing, asks once and installs them, and `./scripts/build.sh` builds the debug, release and probe APKs. The build guide in the README starts with them. Both, and `check.sh`, passed on Ubuntu 22.04 and 24.04, Debian 13, macOS 26 and Windows machines of GitHub that did not have the tools. Not tested: a phone, Android Studio, and a Mac with an Intel processor. The Rust tests now ran on macOS too. |
 | 2026-12-26 | The NDK is now r30, 30.0.16248370, the newest stable one. Every PC must install it: `android sdk install ndk/30.0.16248370`. All checks and builds that need no phone pass with it. |
 | 2026-12-26 | The project builds on Windows, for the maintainer's second PC, and on macOS. `.gitattributes` keeps the line endings, the build finds Halide in the packages for both systems, the setup script works without `python3`, the kernels set Halide's error handler in a way that Windows can link, and the lint script runs with the bash and `sha256sum` of macOS. The README has a build guide for each system. Tested once on Windows and macOS machines of GitHub, without a phone. The Rust tests did not run on macOS, because GitHub had no free machine. CI still runs on Linux only. |

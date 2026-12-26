@@ -1,6 +1,6 @@
 use image::codecs::jpeg::JpegEncoder;
 use image::{ExtendedColorType, ImageEncoder};
-use moxcms::{ColorProfile, Xyzd};
+use moxcms::{ColorProfile, ProfileText, Xyzd, adaption_matrix_d};
 
 use crate::{Data, Image, Kind, PipelineError};
 
@@ -24,6 +24,13 @@ const REC2020_TO_SRGB: [[f64; 3]; 3] = [
     [-0.1245505, 1.1328999, -0.0083494],
     [-0.0181508, -0.1005789, 1.1187297],
 ];
+
+/// The white point of Display P3 and sRGB. The constant of moxcms comes from a color temperature and is less exact.
+const D65: Xyzd = Xyzd {
+    x: 0.95046,
+    y: 1.0,
+    z: 1.08906,
+};
 
 /// The white point of every ICC profile.
 const D50: Xyzd = Xyzd {
@@ -113,14 +120,19 @@ fn dither(x: usize, y: usize) -> f64 {
 /// The ICC profile of the space.
 /// - Without the tag `cicp`: moxcms gives Display P3 the code of the cinema variant, which has another white.
 /// - With D50 as white point and a fixed date, neither of which moxcms does by itself.
+/// - With the matrix from D65 to D50 in the tag `chad`. moxcms writes the cone matrix that it is made from.
+/// - With texts of an even length: ICC wants each tag to start at a multiple of 4 bytes, and moxcms does not pad them.
 fn color_profile(space: OutputSpace) -> Result<Vec<u8>, String> {
-    let mut profile = match space {
-        OutputSpace::DisplayP3 => ColorProfile::new_display_p3(),
-        OutputSpace::Srgb => ColorProfile::new_srgb(),
+    let (mut profile, name) = match space {
+        OutputSpace::DisplayP3 => (ColorProfile::new_display_p3(), "Display P3"),
+        OutputSpace::Srgb => (ColorProfile::new_srgb(), "sRGB"),
     };
+    profile.description = Some(ProfileText::PlainString(name.to_string()));
+    profile.copyright = Some(ProfileText::PlainString("No copyright".to_string()));
     profile.cicp = None;
     profile.white_point = D50;
     profile.media_white_point = Some(D50);
+    profile.chromatic_adaptation = Some(adaption_matrix_d(D65.to_xyz(), D50.to_xyz()));
     let mut bytes = profile.encode().map_err(|error| error.to_string())?;
     bytes[24..36].copy_from_slice(&PROFILE_DATE);
     Ok(bytes)

@@ -140,6 +140,54 @@ fn the_profile_has_a_fixed_date_the_right_white_and_no_cicp() {
     }
 }
 
+/// The tag `chad` has to turn D65 into D50, and the colors of the space under D65 into those of the profile.
+#[test]
+fn the_profile_adapts_d65_to_d50() {
+    let (x, y) = (0.3127, 0.3290);
+    let d65 = [x / y, 1.0, (1.0 - x - y) / y];
+    const DISPLAY_P3_TO_XYZ_D65: [[f64; 3]; 3] = [
+        [0.4865709, 0.2656677, 0.1982173],
+        [0.2289746, 0.6917385, 0.0792869],
+        [0.0, 0.0451134, 1.0439444],
+    ];
+    const SRGB_TO_XYZ_D65: [[f64; 3]; 3] = [
+        [0.4123908, 0.3575843, 0.1804808],
+        [0.2126390, 0.7151687, 0.0721923],
+        [0.0193308, 0.1191948, 0.9505322],
+    ];
+    for (space, to_xyz_d65) in [
+        (OutputSpace::DisplayP3, DISPLAY_P3_TO_XYZ_D65),
+        (OutputSpace::Srgb, SRGB_TO_XYZ_D65),
+    ] {
+        let profile = ColorProfile::new_from_slice(&color_profile(space).unwrap()).unwrap();
+        let adapt = profile.chromatic_adaptation.unwrap().v;
+        let colorants = profile.colorant_matrix().v;
+        for (row, d50) in [D50.x, D50.y, D50.z].into_iter().enumerate() {
+            let white: f64 = (0..3).map(|i| adapt[row][i] * d65[i]).sum();
+            assert!((white - d50).abs() < 5e-5, "{space:?} {row}: {white}");
+            for column in 0..3 {
+                let found: f64 = (0..3).map(|i| adapt[row][i] * to_xyz_d65[i][column]).sum();
+                let expected = colorants[row][column];
+                assert!((found - expected).abs() < 5e-4, "{space:?}: {found}");
+            }
+        }
+    }
+}
+
+#[test]
+fn every_tag_of_the_profile_starts_at_a_multiple_of_4_bytes() {
+    for space in SPACES {
+        let profile = color_profile(space).unwrap();
+        let number = |at: usize| u32::from_be_bytes(profile[at..at + 4].try_into().unwrap());
+        assert_eq!(number(0) as usize, profile.len());
+        assert_eq!(profile.len() % 4, 0, "{space:?}");
+        for tag in 0..number(128) as usize {
+            let offset = number(132 + tag * 12 + 4);
+            assert_eq!(offset % 4, 0, "{space:?}: tag {tag} at {offset}");
+        }
+    }
+}
+
 #[test]
 fn what_does_not_fit_in_a_jpeg_is_refused() {
     let error = |data: &Data| encode_jpeg(data, OutputSpace::Srgb, 95).unwrap_err();
