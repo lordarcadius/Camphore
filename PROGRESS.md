@@ -22,12 +22,8 @@ In order. Steps 1 and 2 are from PRD 24.4 and need the OnePlus 13. The others ar
    - Set `profile.chromatic_adaptation`, for example with `moxcms::adaption_matrix_d`.
    - Add a test that reads the tag back and turns D65 into D50 with it.
    - Compare the other tags of the profile with the ICC specification. This is the fourth value of `moxcms` that needs a correction.
-4. **Build on Windows:** the maintainer also works on a Windows PC. Found on Linux by unpacking the Windows packages, not tried on Windows:
-   - `core/camphore-jni/build.rs` looks for Halide in `halide/lib64/cmake/Halide`. The Windows package has it in `halide/lib/cmake/Halide`.
-   - `scripts/setup-kernel-tools.sh` calls `python3`. On Windows this can be missing, or only a link to the Microsoft Store. Then it has to use `python`.
-   - Then run `./scripts/check.sh` and `./gradlew :app:assembleDebug` on Windows, and correct the Windows part of the README.
-5. **TEST-002:** golden tests with metric tolerances, first with an invented burst.
-6. **CAL-002:** `camphore-cli render` from a DNG burst to a JPEG. Needs a DNG reader.
+4. **TEST-002:** golden tests with metric tolerances, first with an invented burst.
+5. **CAL-002:** `camphore-cli render` from a DNG burst to a JPEG. Needs a DNG reader.
 
 ## How to update this file
 
@@ -502,7 +498,7 @@ One line per session, newest first. Git history has the details.
 
 | Date | What happened |
 | --- | --- |
-| 2026-12-26 | Windows: `.gitattributes` keeps the line endings of the repo. Without it, Git for Windows changed them and the shell scripts stopped with an error. The app does not build on Windows yet, see Next steps. |
+| 2026-12-26 | The project builds on Windows, for the maintainer's second PC. `.gitattributes` keeps the line endings, the build finds Halide in the Windows package, the setup script works without `python3`, and the kernels set Halide's error handler in a way that Windows can link. Tested once on a Windows machine of GitHub, without a phone. CI still runs on Linux only. |
 | 2026-12-26 | PIPE-016, COL-002, not finished: `encode_jpeg` writes the image of the pipeline as JPEG in Display P3 or sRGB. The tag `chad` of the color profile is still wrong, and programs that read it can show wrong colors. LittleCMS turned the Display P3 file into nearly the same colors as the sRGB file. No phone has shown such a file yet. New crates: `image` with only its JPEG part, and `moxcms` for the color profiles. |
 | 2026-12-24 | PIPE-011, global part: the stage `tone` uses the three parameters that profiles already had. The PRD names no strength for them, so the constants in [ADR 0010](docs/adr/0010-pipeline-stages.md) are a choice of this project, not yet judged on a real photo. |
 | 2026-12-24 | PIPE-010, COL-001, COL-002: the stage `whiteBalance` in its basic version. It applies the gains, mixes the two color matrices of the lens by color temperature, and gives linear Rec.2020. Clipped highlights come out white. Tested with invented numbers only, not with the colors of a real sensor. |

@@ -4,6 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-python3 -m pip install --upgrade --target .kernel-tools \
+# On Windows, python3 can be missing or only a link to the Microsoft Store.
+python=python3
+"$python" --version >/dev/null 2>&1 || python=python
+
+"$python" -m pip install --upgrade --target .kernel-tools \
     --only-binary :all: --python-version 3.12 --ignore-requires-python \
     --require-hashes -r kernels/requirements.txt

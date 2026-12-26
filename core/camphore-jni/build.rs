@@ -46,6 +46,12 @@ fn kernels_config(root: &Path, out_dir: &str) -> cmake::Config {
         tools.is_dir(),
         "Halide is not installed. Run scripts/setup-kernel-tools.sh"
     );
+    // The Windows package of Halide has `lib` instead of `lib64`.
+    let halide = ["lib64", "lib"]
+        .map(|lib| tools.join("halide").join(lib).join("cmake/Halide"))
+        .into_iter()
+        .find(|it| it.is_dir())
+        .expect("Halide in .kernel-tools");
     let mut config = cmake::Config::new(root.join("kernels"));
     config
         .out_dir(PathBuf::from(env::var("OUT_DIR").unwrap()).join(out_dir))
@@ -55,7 +61,7 @@ fn kernels_config(root: &Path, out_dir: &str) -> cmake::Config {
             "CMAKE_MAKE_PROGRAM",
             tools.join(format!("bin/ninja{}", env::consts::EXE_SUFFIX)),
         )
-        .define("Halide_DIR", tools.join("halide/lib64/cmake/Halide"));
+        .define("Halide_DIR", halide);
     config
 }
 

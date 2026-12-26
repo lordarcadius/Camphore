@@ -69,17 +69,17 @@ cargo test --workspace
 
 The app runs on 64-bit ARM phones only (arm64-v8a). An x86 emulator cannot run it.
 
-The build is tested on Linux only. Android Studio writes the SDK path to `local.properties`. Without Android Studio, set `ANDROID_HOME`.
+CI builds on Linux only. Android Studio writes the SDK path to `local.properties`. Without Android Studio, set `ANDROID_HOME`.
 
 ### Windows
 
-The app and `cargo test --workspace` do not build on Windows yet, because the build does not find Halide there. [PROGRESS.md](PROGRESS.md) lists what to fix. The other Rust crates, such as `cargo test -p camphore-pipeline`, the Kotlin tests and the camera probe do not use Halide. Nobody has tried them on Windows yet.
+The app, the camera probe and all tests that need no device were tried once on a Windows machine of GitHub, on 2026-12-26. A phone on USB and Android Studio were not tried on Windows.
 
 - The C++ compiler has to be the one of Visual Studio: install the Build Tools with "Desktop development with C++". Rust needs them too.
 - Clone into a short path without spaces, such as `C:\src\Camphore`.
+- The Android SDK needs a path without spaces too, or the camera probe does not build. Android Studio puts it into your user folder, so choose another one if your user name has a space.
 - Run the scripts in Git Bash. In PowerShell, use `gradlew.bat`.
-
-Linux in WSL2 is another way, with the steps for Linux. A phone on USB needs extra setup there.
+- `./scripts/check-16kb.sh` needs `unzip`. Git Bash on the machine of GitHub had none, so this check did not finish there. CI runs it for `master` and for pull requests.
 
 ## Continue on another PC
 
