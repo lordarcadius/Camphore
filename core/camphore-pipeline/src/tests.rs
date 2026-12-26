@@ -339,14 +339,7 @@ fn an_input_that_does_not_fit_is_refused() {
 /// Two frames of a gray surface with a broken pixel. The camera sees red as 0.5, green as 0.75 and blue as 0.25.
 #[test]
 fn the_real_stages_turn_a_burst_into_one_image() {
-    let registry = Registry::new(vec![
-        Box::new(PreProcess),
-        Box::new(MeanMerge),
-        Box::new(BilinearDemosaic),
-        Box::new(WhiteBalance),
-        Box::new(GlobalTone),
-    ]);
-    let registry = registry.unwrap();
+    let registry = Registry::new(Registry::cpu().0).unwrap();
     let settings = settings(json!({
         "preProcess": {}, "merge": {}, "demosaic": {}, "whiteBalance": {}, "tone": {}
     }));

@@ -111,7 +111,9 @@ name = "camphore-cli"
 version = "0.1.0"
 dependencies = [
  "camphore-devicepack",
+ "camphore-pipeline",
  "camphore-profile",
+ "image",
  "serde_json",
 ]
 

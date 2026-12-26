@@ -9,5 +9,7 @@ publish.workspace = true
 
 [dependencies]
 camphore-devicepack = { path = "../../core/camphore-devicepack" }
+camphore-pipeline = { path = "../../core/camphore-pipeline" }
 camphore-profile = { path = "../../core/camphore-profile" }
+image = { version = "0.25.10", default-features = false, features = ["jpeg"] }
 serde_json = "1.0.157"

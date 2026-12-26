@@ -1,7 +1,10 @@
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
-use crate::{Data, Kind, PipelineError, Shot};
+use crate::{
+    BilinearDemosaic, Data, GlobalTone, Kind, MeanMerge, PipelineError, PreProcess, Shot,
+    WhiteBalance,
+};
 
 /// One step of the pipeline. The same input and parameters must always give the same output.
 pub trait Stage: Send + Sync {
@@ -34,6 +37,17 @@ impl Params {
 pub struct Registry(pub(crate) Vec<Box<dyn Stage>>);
 
 impl Registry {
+    /// The CPU reference of every stage that exists so far.
+    pub fn cpu() -> Self {
+        Self(vec![
+            Box::new(PreProcess),
+            Box::new(MeanMerge),
+            Box::new(BilinearDemosaic),
+            Box::new(WhiteBalance),
+            Box::new(GlobalTone),
+        ])
+    }
+
     /// Each stage must take what the one before it gives, and no two can have the same name.
     pub fn new(stages: Vec<Box<dyn Stage>>) -> Result<Self, PipelineError> {
         for (i, stage) in stages.iter().enumerate() {
