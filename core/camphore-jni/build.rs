@@ -46,7 +46,7 @@ fn kernels_config(root: &Path, out_dir: &str) -> cmake::Config {
         tools.is_dir(),
         "Halide is not installed. Run scripts/setup-kernel-tools.sh"
     );
-    // The Windows package of Halide has `lib` instead of `lib64`.
+    // Halide is in `lib64` in the package for Linux, and in `lib` in the ones for Windows and macOS.
     let halide = ["lib64", "lib"]
         .map(|lib| tools.join("halide").join(lib).join("cmake/Halide"))
         .into_iter()

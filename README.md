@@ -47,39 +47,114 @@ The architecture and the planned folder layout are in [section 6 of the PRD](doc
 
 ## Build
 
-You need:
+You can build on Linux, Windows and macOS. The steps are the same, only the installation differs.
 
-- A recent Android Studio, or the Android SDK with platform 37
-- JDK 17 or newer to start Gradle. Gradle downloads the JDK it runs on by itself.
-- Android NDK 29.0.14206865: `sdkmanager "ndk;29.0.14206865"`, or the SDK Manager in Android Studio
-- [Rust](https://rustup.rs). The right version and the Android target install themselves from `rust-toolchain.toml`.
-- cargo-ndk: `cargo install cargo-ndk --locked --version 4.1.2`
-- cargo-deny, only to check new crates: `cargo install cargo-deny --locked --version 0.22.3`
-- A C++17 compiler for your computer, such as GCC or Clang. `cargo` and the compiler must be on your `PATH`.
-- Python 3 with pip. The setup script below uses it to download Halide, CMake and Ninja into `.kernel-tools/` (about 260 MB). Run the script again when `kernels/requirements.txt` changes.
+### Prerequisites
+
+| Tool | Version | What it is for |
+| --- | --- | --- |
+| Git | Any recent one | On Windows it brings Git Bash, which runs the scripts |
+| JDK | 17 or newer | Starts Gradle, ktlint and detekt. Gradle downloads the JDK it builds with by itself. |
+| Android SDK | platform-tools | Android Studio is optional. Gradle downloads platform 37 and the build tools by itself once you accept the licenses. |
+| Android NDK | 29.0.14206865 | Native code. The version has to match. |
+| [Rust](https://rustup.rs) | Through rustup | The right version and the Android target install themselves from `rust-toolchain.toml` |
+| C++17 compiler | GCC, Clang, or Visual Studio on Windows | Builds the image kernels for your computer |
+| Python | 3, with pip | Downloads Halide, CMake and Ninja into `.kernel-tools/` |
+| cargo-ndk | 4.1.2 | Builds the Rust code for Android |
+| cargo-deny | 0.22.3 | Only to check new crates |
+
+The NDK, `.kernel-tools/` and the build folders take about 6 GB. The downloads of Gradle come on top.
+
+### 1. Install the tools
+
+**Linux** (Ubuntu 22.04 or newer)
 
 ```bash
+sudo apt install git curl unzip build-essential python3 python3-pip openjdk-21-jdk
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+**macOS**, with [Homebrew](https://brew.sh)
+
+```bash
+xcode-select --install
+brew install --cask temurin@21
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+**Windows**, in PowerShell
+
+```powershell
+winget install Git.Git
+winget install EclipseAdoptium.Temurin.21.JDK
+winget install Python.Python.3.13
+winget install Microsoft.VisualStudio.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+winget install Rustlang.Rustup
+```
+
+Close PowerShell after that, and use Git Bash for all other commands in this file.
+
+### 2. Install the Android SDK and NDK
+
+With Android Studio: open the SDK Manager, then the tab **SDK Tools**. Turn on **Show Package Details** and choose **NDK (Side by side)** 29.0.14206865 and **Android SDK Platform-Tools**.
+
+Without Android Studio: install the [command-line tools](https://developer.android.com/studio#command-line-tools-only), then run this. On Windows the program is `sdkmanager.bat`.
+
+```bash
+sdkmanager --licenses
+sdkmanager "platform-tools" "ndk;29.0.14206865"
+```
+
+Set `ANDROID_HOME` to the folder of the SDK, and add its folder `platform-tools` to your `PATH`. Android Studio uses these folders:
+
+| System | Folder |
+| --- | --- |
+| Linux | `~/Android/Sdk` |
+| macOS | `~/Library/Android/sdk` |
+| Windows | `%LOCALAPPDATA%\Android\Sdk` |
+
+On Windows, the path of the SDK must have no spaces, or the camera probe does not build. If your user name has a space, choose another folder, such as `C:\Android\Sdk`.
+
+### 3. Get the code and build
+
+On Windows, clone into a short path without spaces, such as `C:\src`.
+
+```bash
+cargo install cargo-ndk --locked --version 4.1.2
 git clone https://github.com/lordarcadius/Camphore.git
 cd Camphore
 ./scripts/setup-kernel-tools.sh
 ./gradlew :app:assembleDebug
-./gradlew test
-cargo test --workspace
 ```
 
-The app runs on 64-bit ARM phones only (arm64-v8a). An x86 emulator cannot run it.
+The APK is `app/build/outputs/apk/debug/app-debug.apk`. Run the setup script again when `kernels/requirements.txt` changes.
 
-CI builds on Linux only. Android Studio writes the SDK path to `local.properties`. Without Android Studio, set `ANDROID_HOME`.
+### 4. Run the checks
 
-### Windows
+```bash
+./scripts/check.sh
+```
 
-The app, the camera probe and all tests that need no device were tried once on a Windows machine of GitHub, on 2026-12-26. A phone on USB and Android Studio were not tried on Windows.
+This runs format, lint and all tests that need no phone. [AGENTS.md](AGENTS.md#commands) lists the single commands.
 
-- The C++ compiler has to be the one of Visual Studio: install the Build Tools with "Desktop development with C++". Rust needs them too.
-- Clone into a short path without spaces, such as `C:\src\Camphore`.
-- The Android SDK needs a path without spaces too, or the camera probe does not build. Android Studio puts it into your user folder, so choose another one if your user name has a space.
-- Run the scripts in Git Bash. In PowerShell, use `gradlew.bat`.
-- `./scripts/check-16kb.sh` needs `unzip`. Git Bash on the machine of GitHub had none, so this check did not finish there. CI runs it for `master` and for pull requests.
+### 5. Run it on a phone
+
+You need a 64-bit ARM phone (arm64-v8a) with Android 15 or newer and USB debugging on. An x86 emulator cannot run the app.
+
+```bash
+./gradlew :app:installDebug
+```
+
+### What is tested
+
+| System | Tested |
+| --- | --- |
+| Linux | By CI, for `master` and for pull requests |
+| Windows | Once on a machine of GitHub, on 2026-12-26. Not with Android Studio or a phone. |
+| macOS | Once on a machine of GitHub with macOS 26 and Apple silicon, on 2026-12-26. Not the Rust tests, and not with Android Studio or a phone. |
+
+- **Windows:** `./scripts/check-16kb.sh` needs `unzip`. Git Bash on the machine of GitHub had none, so this check did not finish there. CI runs it.
+- **macOS:** `./scripts/update-dependency-checksums.sh` needs GNU sed, which macOS does not have.
 
 ## Continue on another PC
 
